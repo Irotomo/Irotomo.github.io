@@ -27,13 +27,13 @@
   /* 진입로(#irotomo-admin · 푸터 5번 탭 · Shift+클릭)는 index.html 에 있습니다. 이 파일을 받은 뒤 openLogin 을 부릅니다. */
   function tryLogin(){
     var id = $a('adm-id').value.trim(), pw = $a('adm-pw').value.trim();
-    if (!id || !pw) { $a('adm-msg').textContent = '아이디와 비밀번호를 입력해 주세요.'; return; }
+    if (!id || !pw) { $a('adm-msg').textContent = '아이디와 비밀번호를 입력해 주세요. / IDとパスワードを入力してください。'; return; }
     $a('adm-go').disabled = true; $a('adm-msg').textContent = '';
     apiPost({ action:'login', id:id, pw:pw }).then(function(d){
       if (!d.ok) {
         $a('adm-msg').textContent = d.locked
           ? '로그인 실패가 많아 15분간 잠겼습니다. 잠시 뒤 다시 시도해 주세요.'
-          : '아이디 또는 비밀번호가 맞지 않습니다.';
+          : '아이디 또는 비밀번호가 맞지 않습니다. / IDまたはパスワードが違います。';
         return;
       }
       ADMIN = { token: d.token || '' };        /* 비밀번호는 여기서 버린다 */
@@ -45,7 +45,7 @@
       if (ADMIN_JS.after === 'checkin') { ADMIN_JS.after = null; ckOpen(); }
       if (d.weakPw) warnBar('⚠ 관리자 비밀번호가 짧습니다 — Code.gs 의 ADMIN_PW 를 12자 이상으로 바꿔 주세요');
     }).catch(function(){
-      $a('adm-msg').textContent = '서버에 연결하지 못했습니다.';
+      $a('adm-msg').textContent = '서버에 연결하지 못했습니다. / サーバーに接続できませんでした。';
     }).then(function(){ $a('adm-go').disabled = false; });
   }
   $a('adm-go').addEventListener('click', tryLogin);
@@ -1222,7 +1222,7 @@
   function sgRow(r){
     var row = document.createElement('div'); row.className = 'sg-row' + (+r.waitlisted===1 ? ' waitlisted' : '');
     SG_COLS.forEach(function(c){
-      var f = document.createElement('label'); f.className = 'sg-f';
+      var f = document.createElement('label'); f.className = 'sg-f sg-f-' + c[0];   /* sg-f-이름 — 휴대폰에서 «자세히»로 접을 칸을 고르는 데 씀 */
       var s = document.createElement('span'); s.textContent = c[1];
       var inp;
       if (c[0] === 'drink') {
@@ -1483,6 +1483,10 @@
         paintSg();
       });
     });
+    /* 휴대폰: 자주 안 보는 칸(이메일·참가일·SNS·경로·신청시간·블랙·삭제)은 «자세히»로 접어 둡니다. PC 에서는 버튼이 보이지 않음 (2026-10-12) */
+    var more = document.createElement('button'); more.type = 'button'; more.className = 'sg-more-btn'; more.textContent = '자세히 ▾';
+    more.addEventListener('click', function(){ var o = row.classList.toggle('open'); more.textContent = o ? '접기 ▴' : '자세히 ▾'; });
+    row.appendChild(more);
     row.appendChild(del);
     return row;
   }
@@ -1582,48 +1586,90 @@
     if (r._ap === undefined) r._ap = Math.max(0, (+r.late_count || 0) + (+r.noshow_count || 0) - (r.absence ? 1 : 0));
     return r._ap;
   }
+  /* 체크인 화면 언어 (2026-10-12) — 일본인 스태프도 쓸 수 있도록 한국어/日本語 전환. 고른 언어는 이 기기에 기억합니다.
+     처음 열 때는 사이트에서 고른 언어를 따릅니다. 신청 목록 등 다른 관리자 화면은 한국어 그대로입니다. */
+  var CKT = {
+    ko: { dlg:'체크인', close:'닫기', date:'모임 날짜', refresh:'새로고침', loading:'불러오는 중…', att:' 출석',
+      search:'이름 검색 · 초성(ㅎㄱㄷ)도 돼요', all:'전체', todo:'미출석', done:'출석', unpaid:'미입금', abs:'불참',
+      undo:'되돌리기', late:'기한 후 취소', lateS:'당일·환불 마감 뒤에 취소 연락', noshow:'무단 불참', noshowS:'연락 없이 오지 않음',
+      clear:'불참 표시 지우기', wd:['일','월','화','수','목','금','토'], emptyDay:'이 날짜에 신청자가 없습니다.', emptyQ:'찾는 이름이 없습니다.',
+      ja:'일본', ko:'한국', staff:'스탭', ppl:'명', noname:'이름 없음', nodrink:'음료 없음',
+      payStaff:'스탭', payPaid:'입금', payOnsite:'현장지불', payUnpaid:'미입금', absBtn:'불참', absMark:' 불참 표시',
+      tOn:' 출석', tOff:' 출석 취소', tClear:' 불참 표시 지움', sheetT:' — 불참 표시',
+      eAtt:' 출석을 저장하지 못했습니다. 와이파이를 확인하고 다시 눌러 주세요.', eAbs:' 불참 표시를 저장하지 못했습니다', eList:'명단을 불러오지 못했습니다', other:'日本語' },
+    ja: { dlg:'チェックイン', close:'閉じる', date:'開催日', refresh:'更新', loading:'読み込み中…', att:' 出席',
+      search:'名前で検索（ローマ字もOK）', all:'全員', todo:'未出席', done:'出席', unpaid:'未入金', abs:'欠席',
+      undo:'元に戻す', late:'期限後キャンセル', lateS:'当日・返金締切後にキャンセルの連絡', noshow:'無断欠席', noshowS:'連絡なしで来なかった',
+      clear:'欠席の記録を消す', wd:['日','月','火','水','木','金','土'], emptyDay:'この日の申込者はいません。', emptyQ:'該当する名前がありません。',
+      ja:'日本', ko:'韓国', staff:'スタッフ', ppl:'名', noname:'名前なし', nodrink:'ドリンクなし',
+      payStaff:'スタッフ', payPaid:'入金済み', payOnsite:'現地払い', payUnpaid:'未入金', absBtn:'欠席', absMark:' の欠席を記録',
+      tOn:' 出席', tOff:' 出席を取り消し', tClear:' 欠席の記録を削除', sheetT:' — 欠席の記録',
+      eAtt:' の出席を保存できませんでした。Wi-Fiを確認して、もう一度押してください。', eAbs:' の欠席の記録を保存できませんでした', eList:'名簿を読み込めませんでした', other:'한국어' }
+  };
+  function ckLangInit(){
+    if (CK.lang) return;
+    var v = '';
+    try { v = localStorage.getItem('irotomo-ck-lang') || ''; } catch (e) {}
+    CK.lang = (v === 'ko' || v === 'ja') ? v : (document.body.getAttribute('data-lang') === 'ja' ? 'ja' : 'ko');
+  }
+  function ckT(k){ return (CKT[CK.lang || 'ko'] || CKT.ko)[k]; }
+  function ckAbsLabel(a){ return a === 'late' ? ckT('late') : a === 'noshow' ? ckT('noshow') : ''; }
+  /* 언어를 바꾸면 화면을 다시 만들고, 보던 날짜·검색어·필터는 그대로 둡니다 */
+  function ckSetLang(l){
+    CK.lang = l; try { localStorage.setItem('irotomo-ck-lang', l); } catch (e) {}
+    var el = $a('ck'); if (!el) return;
+    var d = $a('ck-date').value, q = $a('ck-q').value, f = CK.f;
+    el.remove(); ckBuild();
+    $a('ck').hidden = false;
+    ckFillDates(); if (d) $a('ck-date').value = d; $a('ck-q').value = q;
+    CK.f = f; $a('ck-f').querySelectorAll('button').forEach(function(x){ x.setAttribute('aria-pressed', String(x.dataset.f === f)); });
+    ckPaint();
+  }
   function ckPay(r){
-    if (+r.staff === 1) return ['staff', '스탭'];
-    if (+r.paid === 1) return ['paid', '입금'];
-    if (+r.onsite === 1) return ['onsite', '현장지불'];
-    return ['unpaid', '미입금'];
+    if (+r.staff === 1) return ['staff', ckT('payStaff')];
+    if (+r.paid === 1) return ['paid', ckT('payPaid')];
+    if (+r.onsite === 1) return ['onsite', ckT('payOnsite')];
+    return ['unpaid', ckT('payUnpaid')];
   }
   function ckDrink(r){
     var d = (ADMIN_DRINK_CATALOG || []).filter(function(x){ return x.id === r.drink; })[0];
-    return d ? d.ko : (r.drink ? String(r.drink) : '음료 없음');
+    return d ? ((CK.lang === 'ja' && d.ja) ? d.ja : d.ko) : (r.drink ? String(r.drink) : ckT('nodrink'));
   }
   function ckBuild(){
     if ($a('ck')) return;
+    ckLangInit();
     var el = document.createElement('div');
     el.id = 'ck'; el.className = 'ck'; el.hidden = true;
-    el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '체크인');
+    el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', ckT('dlg'));
     (SG.rows || []).forEach(absPrev);
     el.innerHTML =
       '<div class="ck-top">' +
-        '<div class="ck-r1"><button type="button" class="ck-x" id="ck-x" aria-label="닫기">✕</button>' +
-        '<select id="ck-date" aria-label="모임 날짜"></select>' +
-        '<button type="button" class="ck-ref" id="ck-ref">새로고침</button></div>' +
-        '<div class="ck-prog"><div class="ck-num"><b id="ck-n">0</b><span id="ck-all">/0 출석</span></div><div class="ck-bar"><i id="ck-bar"></i></div></div>' +
-        '<input type="search" id="ck-q" placeholder="이름 검색 · 초성(ㅎㄱㄷ)도 돼요" autocomplete="off" enterkeyhint="search">' +
+        '<div class="ck-r1"><button type="button" class="ck-x" id="ck-x" aria-label="' + ckT('close') + '">✕</button>' +
+        '<select id="ck-date" aria-label="' + ckT('date') + '"></select>' +
+        '<button type="button" class="ck-ref ck-lang" id="ck-lang" lang="' + (CK.lang === 'ja' ? 'ko' : 'ja') + '">' + ckT('other') + '</button>' +
+        '<button type="button" class="ck-ref" id="ck-ref">' + ckT('refresh') + '</button></div>' +
+        '<div class="ck-prog"><div class="ck-num"><b id="ck-n">0</b><span id="ck-all">/0' + ckT('att') + '</span></div><div class="ck-bar"><i id="ck-bar"></i></div></div>' +
+        '<input type="search" id="ck-q" placeholder="' + ckT('search') + '" autocomplete="off" enterkeyhint="search">' +
         '<div class="ck-f" id="ck-f">' +
-          '<button type="button" data-f="all" aria-pressed="true">전체<em></em></button>' +
-          '<button type="button" data-f="todo" aria-pressed="false">미출석<em></em></button>' +
-          '<button type="button" data-f="done" aria-pressed="false">출석<em></em></button>' +
-          '<button type="button" data-f="unpaid" aria-pressed="false">미입금<em></em></button>' +
-          '<button type="button" data-f="abs" aria-pressed="false">불참<em></em></button>' +
+          '<button type="button" data-f="all" aria-pressed="true">' + ckT('all') + '<em></em></button>' +
+          '<button type="button" data-f="todo" aria-pressed="false">' + ckT('todo') + '<em></em></button>' +
+          '<button type="button" data-f="done" aria-pressed="false">' + ckT('done') + '<em></em></button>' +
+          '<button type="button" data-f="unpaid" aria-pressed="false">' + ckT('unpaid') + '<em></em></button>' +
+          '<button type="button" data-f="abs" aria-pressed="false">' + ckT('abs') + '<em></em></button>' +
         '</div>' +
       '</div>' +
       '<div class="ck-list" id="ck-list"></div>' +
-      '<div class="ck-toast" id="ck-toast" hidden><span id="ck-toast-t"></span><button type="button" id="ck-undo">되돌리기</button></div>' +
+      '<div class="ck-toast" id="ck-toast" hidden><span id="ck-toast-t"></span><button type="button" id="ck-undo">' + ckT('undo') + '</button></div>' +
       '<div class="ck-sheet" id="ck-sheet" hidden><div class="ck-sheet-in" role="dialog" aria-labelledby="ck-sheet-t">' +
         '<p class="ck-sheet-t" id="ck-sheet-t"></p>' +
-        '<button type="button" data-a="late">기한 후 취소<small>당일·환불 마감 뒤에 취소 연락</small></button>' +
-        '<button type="button" data-a="noshow">무단 불참<small>연락 없이 오지 않음</small></button>' +
-        '<button type="button" data-a="" class="ck-sheet-clear">불참 표시 지우기</button>' +
-        '<button type="button" data-a="x" class="ck-sheet-x">닫기</button>' +
+        '<button type="button" data-a="late">' + ckT('late') + '<small>' + ckT('lateS') + '</small></button>' +
+        '<button type="button" data-a="noshow">' + ckT('noshow') + '<small>' + ckT('noshowS') + '</small></button>' +
+        '<button type="button" data-a="" class="ck-sheet-clear">' + ckT('clear') + '</button>' +
+        '<button type="button" data-a="x" class="ck-sheet-x">' + ckT('close') + '</button>' +
       '</div></div>';
     document.body.appendChild(el);
     $a('ck-x').addEventListener('click', ckClose);
+    $a('ck-lang').addEventListener('click', function(){ ckSetLang(CK.lang === 'ja' ? 'ko' : 'ja'); });
     $a('ck-sheet').addEventListener('click', function(e){
       if (e.target === this) { ckSheetClose(); return; }
       var b = e.target.closest('button[data-a]'); if (!b) return;
@@ -1644,7 +1690,7 @@
   function ckFillDates(){
     var sel = $a('ck-date'), cur = sel.value, days = {};
     (SG.rows || []).forEach(function(r){ if (r.date && +r.waitlisted !== 1) days[r.date] = 1; });
-    var arr = Object.keys(days).sort(), WD = ['일','월','화','수','목','금','토'];
+    var arr = Object.keys(days).sort(), WD = ckT('wd');
     sel.innerHTML = '';
     arr.forEach(function(d){
       var o = document.createElement('option'); o.value = d;
@@ -1665,7 +1711,7 @@
     var absN = all.filter(function(r){ return !!r.absence; }).length;
     all.forEach(absPrev);
     $a('ck-n').textContent = done;
-    $a('ck-all').textContent = '/' + all.length + ' 출석';
+    $a('ck-all').textContent = '/' + all.length + ckT('att');
     $a('ck-bar').style.width = (all.length ? Math.round(done * 100 / all.length) : 0) + '%';
     var cnt = { all:all.length, todo:all.length - done - absN, done:done, unpaid:unpaid, abs:absN };
     $a('ck-f').querySelectorAll('button').forEach(function(b){ b.querySelector('em').textContent = cnt[b.dataset.f]; });
@@ -1677,33 +1723,33 @@
       return ckMatch(r, q);
     });
     box.innerHTML = '';
-    if (!all.length) { box.innerHTML = '<p class="ck-empty">이 날짜에 신청자가 없습니다.</p>'; return; }
-    if (!list.length) { box.innerHTML = '<p class="ck-empty">찾는 이름이 없습니다.</p>'; return; }
+    if (!all.length) { box.innerHTML = '<p class="ck-empty">' + ckT('emptyDay') + '</p>'; return; }
+    if (!list.length) { box.innerHTML = '<p class="ck-empty">' + ckT('emptyQ') + '</p>'; return; }
     /* 일본 → 한국 → 스탭 묶음, 각 묶음 안은 이름순(순서는 출석해도 바뀌지 않음) */
     var groups = [
-      ['일본', nameSort(list.filter(function(r){ return +r.staff !== 1 && seatIsJa(r); }), true)],
-      ['한국', nameSort(list.filter(function(r){ return +r.staff !== 1 && !seatIsJa(r); }), false)],
-      ['스탭', nameSort(list.filter(function(r){ return +r.staff === 1; }), false)]
+      [ckT('ja'), nameSort(list.filter(function(r){ return +r.staff !== 1 && seatIsJa(r); }), true)],
+      [ckT('ko'), nameSort(list.filter(function(r){ return +r.staff !== 1 && !seatIsJa(r); }), false)],
+      [ckT('staff'), nameSort(list.filter(function(r){ return +r.staff === 1; }), false)]
     ];
     groups.forEach(function(g){
       if (!g[1].length) return;
-      var h = document.createElement('p'); h.className = 'ck-sec'; h.textContent = g[0] + ' · ' + g[1].length + '명';
+      var h = document.createElement('p'); h.className = 'ck-sec'; h.textContent = g[0] + ' · ' + g[1].length + ckT('ppl');
       box.appendChild(h);
       g[1].forEach(function(r){
         var wrap = document.createElement('div'); wrap.className = 'ck-r' + (r.absence ? ' abs' : '');
         var b = document.createElement('button'); b.type = 'button'; b.className = 'ck-p';
         b.setAttribute('aria-pressed', String(+r.attended === 1));
         var c = document.createElement('span'); c.className = 'ck-c'; c.setAttribute('aria-hidden', 'true');
-        var nm = document.createElement('span'); nm.className = 'ck-nm'; nm.textContent = r.name || '이름 없음';
+        var nm = document.createElement('span'); nm.className = 'ck-nm'; nm.textContent = r.name || ckT('noname');
         var sm = document.createElement('small'); sm.textContent = ckDrink(r);
-        if (r.absence) { var ab = document.createElement('b'); ab.className = 'ck-abs'; ab.textContent = ' · ' + ABS_LABEL[r.absence]; sm.appendChild(ab); }
+        if (r.absence) { var ab = document.createElement('b'); ab.className = 'ck-abs'; ab.textContent = ckAbsLabel(r.absence); sm.appendChild(ab); }
         /* 블랙리스트 · 이전 취소·불참 횟수는 참가자 앞에서 보이지 않도록 체크인에는 넣지 않습니다 — 신청 내역에서만 (2026-10-10) */
         nm.appendChild(sm);
         var p = ckPay(r), bd = document.createElement('span'); bd.className = 'ck-b ' + p[0]; bd.textContent = p[1];
         b.appendChild(c); b.appendChild(nm); b.appendChild(bd);
         b.addEventListener('click', function(){ ckToggle(r); });
         var mb = document.createElement('button'); mb.type = 'button'; mb.className = 'ck-m';
-        mb.textContent = r.absence ? '불참 ✓' : '불참'; mb.setAttribute('aria-label', (r.name || '') + ' 불참 표시');
+        mb.textContent = r.absence ? ckT('absBtn') + ' ✓' : ckT('absBtn'); mb.setAttribute('aria-label', (r.name || '') + ckT('absMark'));
         mb.addEventListener('click', function(){ ckSheetOpen(r); });
         wrap.appendChild(b); wrap.appendChild(mb);
         box.appendChild(wrap);
@@ -1712,7 +1758,7 @@
   }
   function ckToast(r, v){
     var t = $a('ck-toast'); clearTimeout(CK.toastT);
-    $a('ck-toast-t').textContent = (r.name || '') + (v ? ' 출석' : ' 출석 취소');
+    $a('ck-toast-t').textContent = (r.name || '') + (v ? ckT('tOn') : ckT('tOff'));
     $a('ck-undo').onclick = function(){ t.hidden = true; ckToggle(r, true); };
     t.hidden = false;
     CK.toastT = setTimeout(function(){ t.hidden = true; }, 5000);
@@ -1729,12 +1775,12 @@
       if (!x || !x.ok) throw new Error((x && x.error) || 'fail');
     }).catch(function(){
       r.attended = prev; r.absence = prevAbs; ckPaint(); try { checkinPaint(); } catch (e) {}
-      alert((r.name || '') + ' 출석을 저장하지 못했습니다. 와이파이를 확인하고 다시 눌러 주세요.');
+      alert((r.name || '') + ckT('eAtt'));
     }).then(function(){ CK.pending--; });
   }
   function ckSheetOpen(r){
     CK.sheetRow = r;
-    $a('ck-sheet-t').textContent = (r.name || '') + ' — 불참 표시';
+    $a('ck-sheet-t').textContent = (r.name || '') + ckT('sheetT');
     $a('ck-sheet').querySelector('.ck-sheet-clear').hidden = !r.absence;
     $a('ck-sheet').hidden = false;
   }
@@ -1746,7 +1792,7 @@
     r.absence = a; if (a) r.attended = 0;
     ckPaint(); try { checkinPaint(); } catch (e) {}
     var t = $a('ck-toast'); clearTimeout(CK.toastT);
-    $a('ck-toast-t').textContent = (r.name || '') + (a ? ' ' + ABS_LABEL[a] : ' 불참 표시 지움');
+    $a('ck-toast-t').textContent = (r.name || '') + (a ? ' ' + ckAbsLabel(a) : ckT('tClear'));
     $a('ck-undo').onclick = function(){ t.hidden = true; ckAbsence(r, prevA); if (prevAt && !r.attended) ckToggle(r, true); };
     t.hidden = false; CK.toastT = setTimeout(function(){ t.hidden = true; }, 5000);
     CK.pending++;
@@ -1754,21 +1800,21 @@
       if (!x || !x.ok) throw new Error((x && x.error) || 'fail');
     }).catch(function(e){
       r.absence = prevA; r.attended = prevAt; ckPaint(); try { checkinPaint(); } catch (er) {}
-      alert((r.name || '') + ' 불참 표시를 저장하지 못했습니다 (' + e.message + ')');
+      alert((r.name || '') + ckT('eAbs') + ' (' + e.message + ')');
     }).then(function(){ CK.pending--; });
   }
   /* 여러 스탭이 각자 휴대폰으로 체크할 수 있도록 서버 명단을 다시 받아 옵니다 (저장 중일 때는 건너뜀) */
   function ckRefresh(manual){
     if (CK.pending) return;
-    var b = $a('ck-ref'); if (manual && b) { b.disabled = true; b.textContent = '불러오는 중…'; }
+    var b = $a('ck-ref'); if (manual && b) { b.disabled = true; b.textContent = ckT('loading'); }
     apiPost({ action:'signups', token: ADMIN.token }).then(function(d){
       if (!d || !d.ok) throw new Error((d && d.error) || 'fail');
       if (CK.pending) return;
       SG.rows = d.rows || [];
       if (d.drinks) adminApplyCatalog(d.drinks);
       ckFillDates(); ckPaint(); try { checkinPaint(); } catch (e) {}
-    }).catch(function(e){ if (manual) alert('명단을 불러오지 못했습니다 (' + e.message + ')'); })
-      .then(function(){ if (b) { b.disabled = false; b.textContent = '새로고침'; } });
+    }).catch(function(e){ if (manual) alert(ckT('eList') + ' (' + e.message + ')'); })
+      .then(function(){ var bb = $a('ck-ref'); if (bb) { bb.disabled = false; bb.textContent = ckT('refresh'); } });
   }
   function ckOpen(){
     ckBuild();

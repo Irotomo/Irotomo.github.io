@@ -3417,7 +3417,7 @@ html.ck-on,html.ck-on body{overflow:hidden}
 .ck-p[aria-pressed="true"]{background:#EEF8F2;border-color:#BFE0CC}
 .ck-p[aria-pressed="true"] .ck-c{background:#327654;border-color:#327654}
 .ck-p[aria-pressed="true"] .ck-c::after{content:'';width:12px;height:7px;border-left:3px solid #fff;border-bottom:3px solid #fff;transform:translateY(-2px) rotate(-45deg)}
-.ck-nm{flex:1 1 auto;min-width:0;font-size:17px;font-weight:800;line-height:1.3;overflow-wrap:anywhere}
+.ck-nm{flex:1 1 auto;min-width:0;font-size:17px;font-weight:800;line-height:1.3;overflow-wrap:break-word}
 .ck-nm small{display:block;margin-top:2px;font-size:13px;font-weight:600;color:#5F6782}
 .ck-b{flex:0 0 auto;padding:5px 10px;border-radius:999px;font-size:12.5px;font-weight:800;white-space:nowrap}
 .ck-b.paid{background:#EEF8F2;color:#327654}
@@ -3436,7 +3436,7 @@ html.ck-on,html.ck-on body{overflow:hidden}
 .ck-r.abs .ck-c{border-color:#C9665A;background:#fff}
 .ck-r.abs .ck-c::after{content:'×';color:#C9665A;font-size:20px;font-weight:800;line-height:1}
 .ck-r.abs .ck-m{background:#C9665A;border-color:#C9665A;color:#fff}
-.ck-abs{color:#A33B2E;font-weight:800;white-space:nowrap}
+.ck-abs{display:block;color:#A33B2E;font-weight:800;white-space:nowrap}
 .ck-hist{display:block;color:#A33B2E;font-weight:700}
 .ck-sheet{position:fixed;inset:0;z-index:162;display:flex;align-items:flex-end;justify-content:center;background:rgba(20,27,46,.45)}
 .ck-sheet[hidden]{display:none}
@@ -3450,6 +3450,7 @@ html.ck-on,html.ck-on body{overflow:hidden}
 .ck-sheet-in .ck-sheet-x{margin:0;border:0;background:#F0EFEA;text-align:center}
 .sg-abs{padding:4px 8px;border-radius:999px;background:#FBEDEB;color:#A33B2E;font-size:11px;font-weight:800}
 .sg-abs.on{background:#C9665A;color:#fff}
+.ck-r1 .ck-lang{padding:0 11px;font-size:13px}
 .ck-open{display:block;width:100%;min-height:48px;margin:0 0 12px;border:0;border-radius:12px;background:#141B2E;color:#fff;font:800 15px var(--font);cursor:pointer}
 @media(min-width:700px){.ck-top,.ck-list{padding-left:calc(50% - 320px);padding-right:calc(50% - 320px)}.ck-toast{left:50%;right:auto;width:420px;transform:translateX(-50%)}}
 @media(prefers-reduced-motion:reduce){.ck-bar i,.ck-p{transition:none}}
@@ -3498,6 +3499,65 @@ html.ck-on,html.ck-on body{overflow:hidden}
 .bl-info b{margin-right:6px;font-size:15px}
 .bl-info small{display:block;margin-top:4px;font-size:12px;color:#5F6782;overflow-wrap:anywhere}
 .bl-reason{margin:6px 0 0;font-size:13px;color:#3c3a4a;white-space:pre-line}
+</style>
+<style id="admin-mobile-1012">
+/* 2026-10-12 관리자 화면 휴대폰 최적화 — 700px 이하에서만. 이 블록만 지우면 원래대로(PC 화면은 그대로) */
+@media (max-width:700px){
+  /* 신청자 · 통계 창은 화면 전체로 (양옆 여백 없애기) */
+  #adm-signups.adm-dim,#adm-stats.adm-dim{padding:0;align-items:stretch}
+  #adm-signups .sign-card,#adm-stats .stats-card{width:100%;max-width:none;height:100%;height:100dvh;max-height:none;border-radius:0}
+  #adm-signups .sign-card{padding:12px 12px calc(10px + env(safe-area-inset-bottom))}
+  .sign-card .stats-head{gap:8px}
+  .sign-card .stats-head h3{font-size:16px}
+  /* 탭: 옆으로 숨지 않게 4칸씩 두 줄 */
+  .sg-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;margin-left:0;gap:3px}
+  .sg-tabs button{padding:8px 2px;font-size:12.5px;white-space:nowrap;text-align:center}
+  /* 신청 내역: 작은 칸 안에서만 스크롤되지 않고 탭 아래 전체가 스크롤 */
+  .sign-card .sg-pane[data-p="list"]{overflow-y:auto;overflow-x:hidden}
+  .sign-card #sg-body{flex:none;overflow:visible}
+  .sign-card .sg-tools input{flex:1 1 100%;min-width:0;font-size:16px}
+  /* 날짜 머리글: 요약이 한 글자씩 꺾이지 않게 줄바꿈 */
+  .sg-day-h{flex-wrap:wrap;gap:6px 8px;position:static}   /* 휴대폰에서는 따라다니지 않게 — 두세 줄이라 화면을 많이 가림 */
+  .sg-day-h span{white-space:nowrap}
+  .sg-day-h .sg-day-roster{margin-left:0}
+  /* 신청자 카드 · 입력칸 (16px — 아이폰에서 누를 때 화면이 확대되지 않게) */
+  .sg-row{gap:8px;padding:10px}
+  .sg-f input,.sg-f textarea,.sg-f select{font-size:16px;padding:7px 9px}
+  /* 신청자 카드: 자주 보는 것만 (이름·국적·음료·메모·입금/현장/출석·뱃지), 나머지는 «자세히» */
+  .sg-row{grid-template-columns:1fr 1fr;align-items:center}
+  .sg-f{gap:2px}
+  .sg-f-memo{grid-column:1/-1;order:1}
+  .sg-f-memo textarea{min-height:40px;height:40px;field-sizing:content;max-height:140px}
+  .sg-more-btn,.sg-row .sg-del{order:2}
+  .sg-row:not(.open) .sg-f-email,.sg-row:not(.open) .sg-f-date,.sg-row:not(.open) .sg-f-sns,.sg-row:not(.open) .sg-f-src,
+  .sg-row:not(.open) .sg-created,.sg-row:not(.open) .sg-bl-btn,.sg-row:not(.open) .sg-del{display:none}
+  .sg-row .sg-visit,.sg-row .sg-abs,.sg-row .sg-bl,.sg-row .sg-dup,.sg-row .sg-wait{justify-self:start}
+  .sg-row .sg-paid,.sg-row .sg-onsite,.sg-row .sg-att,.sg-row .sg-remind{justify-content:center;min-height:36px}
+  .sg-more-btn{display:block;grid-column:1/-1;min-height:34px;border:1px dashed #d9d6e6;border-radius:8px;background:#fafafc;color:#6a6680;font:600 12.5px var(--font);cursor:pointer}
+  .sg-del{grid-column:1/-1;justify-self:stretch}
+}
+@media (max-width:700px){
+  /* 운영 현황 이력 표: 카드 모양 규칙이 있는데 최소 폭 610px 이 남아 옆으로 넘쳤음 */
+  .ops-table{min-width:0}
+  /* 위쪽 관리자 막대: «저장»·«종료»가 화면 밖으로 밀리지 않게 맨 앞으로, 나머지는 옆으로 밀어 보기 */
+  #admin-bar{gap:8px;padding:8px 10px}
+  #admin-bar .t{display:none}
+  #admin-bar .sp{margin-left:0;flex:1 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  #admin-bar .sp::-webkit-scrollbar{display:none}
+  #admin-bar .sp button{flex:0 0 auto;white-space:nowrap}
+  #admin-bar #adm-save{order:-2}
+  #admin-bar #adm-exit{order:-1}
+  /* 모임 날짜 줄: 날짜·인원 / 메모 / 음료 품절 버튼(가로로) / 정원·대기 / 금 휴일·진행 */
+  .mt-row{grid-template-columns:1fr 1fr;gap:8px;align-items:center}
+  .mt-row .mt-note,.mt-row .mt-drinks{grid-column:1/-1}
+  .mt-row .mt-drinks{display:flex;flex-wrap:wrap;gap:6px}
+  .mt-row .mt-cap,.mt-row .mt-wait,.mt-row .mt-tog{width:100%;min-height:38px}
+  .mt-row .mt-note,.mt-row .mt-cap{font-size:16px}
+  /* 아이폰: 16px 보다 작은 입력칸을 누르면 화면이 확대되므로 관리자 창 입력칸은 모두 16px */
+  #adm-signups :is(input,select,textarea):not([type=checkbox]):not([type=radio]),#adm-stats :is(input,select,textarea):not([type=checkbox]):not([type=radio]),#adm-remind :is(input,textarea),#adm-login input{font-size:16px}
+}
+/* «자세히» 버튼은 휴대폰에서만 */
+@media (min-width:701px){ .sg-more-btn{display:none} }
 </style>
 </head>
 <body data-lang="ja">
@@ -4160,14 +4220,14 @@ html.ck-on,html.ck-on body{overflow:hidden}
 
 <div class="adm-dim" id="adm-login">
   <div class="adm-card">
-    <h3>관리자 로그인</h3>
+    <h3>관리자 로그인 <small style="font-weight:600;color:#8a86a0">/ 管理者ログイン</small></h3>
     <p class="s">로그인하면 페이지 위에서 글자를 바로 고칠 수 있습니다.</p>
-    <div class="adm-f"><label for="adm-id">아이디</label><input type="text" id="adm-id" autocomplete="username" autocapitalize="off"></div>
-    <div class="adm-f"><label for="adm-pw">비밀번호</label><input type="password" id="adm-pw" autocomplete="current-password"></div>
+    <div class="adm-f"><label for="adm-id">아이디 / ID</label><input type="text" id="adm-id" autocomplete="username" autocapitalize="off"></div>
+    <div class="adm-f"><label for="adm-pw">비밀번호 / パスワード</label><input type="password" id="adm-pw" autocomplete="current-password"></div>
     <p class="adm-msg" id="adm-msg"></p>
     <div class="adm-row">
-      <button class="btn btn-ghost" type="button" data-adm-close>닫기</button>
-      <button class="btn btn-primary" type="button" id="adm-go">로그인</button>
+      <button class="btn btn-ghost" type="button" data-adm-close>닫기 / 閉じる</button>
+      <button class="btn btn-primary" type="button" id="adm-go">로그인 / ログイン</button>
     </div>
   </div>
 </div>
