@@ -1845,6 +1845,11 @@
     el.innerHTML =
       '<div class="bl-in" role="dialog" aria-labelledby="bl-t">' +
         '<p class="bl-t" id="bl-t"></p><p class="bl-sub" id="bl-sub"></p>' +
+        '<div class="bl-manual" id="bl-manual" hidden>' +
+          '<label>이름<input type="text" id="bl-name" maxlength="60" autocomplete="off" placeholder="신청할 때 쓸 이름"></label>' +
+          '<label>이메일 (선택)<input type="email" id="bl-email" maxlength="120" autocomplete="off" placeholder="알면 적어 주세요"></label>' +
+          '<p class="bl-hint">이메일을 적으면 같은 이메일로 신청할 때 바로 표시되고, 이름만 적으면 같은 이름으로 신청할 때 «블랙리스트와 같은 이름»으로 알려 드립니다.</p>' +
+        '</div>' +
         '<div class="bl-lv">' +
           '<label class="watch"><input type="radio" name="bl-lv" value="watch"><span>주의 인물<small>지켜볼 필요가 있음</small></span></label>' +
           '<label class="deny"><input type="radio" name="bl-lv" value="deny"><span>참가 거부 필요<small>다음 신청은 받지 않는 것이 좋음</small></span></label>' +
@@ -1861,7 +1866,11 @@
   }
   function blOpen(t){
     blBuild(); BL.target = t;
-    $a('bl-t').textContent = (t.name || '이름 없음') + ' — 블랙리스트';
+    /* cf-71: 직접 추가 — 이름 · 이메일을 적는 칸을 보여 줍니다 */
+    $a('bl-manual').hidden = !t.manual;
+    $a('bl-sub').hidden = !!t.manual;
+    if (t.manual) { $a('bl-name').value = ''; $a('bl-email').value = ''; setTimeout(function(){ $a('bl-name').focus(); }, 60); }
+    $a('bl-t').textContent = t.manual ? '블랙리스트에 직접 추가' : (t.name || '이름 없음') + ' — 블랙리스트';
     $a('bl-sub').textContent = t.email || '(이메일 없음 · 이름으로 구분)';
     var lv = t.level || 'watch';
     document.querySelectorAll('#bl-dlg input[name="bl-lv"]').forEach(function(x){ x.checked = (x.value === lv); });
@@ -1871,11 +1880,17 @@
   }
   /* 창을 닫아도 대상(BL.target)은 지우지 않습니다 — 앞선 저장이 늦게 끝나며 다음 대상을 지우는 일이 없도록 */
   function blClose(t){ if (t && BL.target !== t) return; if ($a('bl-dlg')) $a('bl-dlg').hidden = true; }
-  function blBody(t){ t = t || {}; return t.id ? { id: t.id } : { pkey: t.pkey }; }
+  function blBody(t){
+    t = t || {};
+    if (t.manual) return { manual: 1, name: ($a('bl-name').value || '').trim(), email: ($a('bl-email').value || '').trim() };
+    return t.id ? { id: t.id } : { pkey: t.pkey };
+  }
   function blSave(){
     var lvEl = document.querySelector('#bl-dlg input[name="bl-lv"]:checked');
     var tg = BL.target; if (!tg) return;
     var body = blBody(tg); body.action = 'blacklist_save'; body.token = ADMIN.token;
+    if (tg.manual && !body.name && !body.email) { alert('이름이나 이메일 중 하나는 적어 주세요.'); return; }
+    if (tg.manual && body.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(body.email)) { alert('이메일 형식을 확인해 주세요.'); return; }
     body.level = lvEl ? lvEl.value : 'watch'; body.reason = $a('bl-reason').value;
     $a('bl-save').disabled = true;
     apiPost(body).then(function(x){
@@ -1918,7 +1933,7 @@
     var deny = BL.rows.filter(function(x){ return x.level === 'deny'; }).length;
     $a('bl-count').textContent = '참가 거부 필요 ' + deny + '명 · 주의 인물 ' + (BL.rows.length - deny) + '명';
     box.innerHTML = '';
-    if (!BL.rows.length) { box.innerHTML = '<p class="seat-empty">블랙리스트에 올린 사람이 없습니다. 신청 목록이나 체크인 화면에서 지정할 수 있습니다.</p>'; return; }
+    if (!BL.rows.length) { box.innerHTML = '<p class="seat-empty">블랙리스트에 올린 사람이 없습니다. 신청 목록의 «블랙» 버튼이나 위 «+ 직접 추가»로 올릴 수 있습니다.</p>'; return; }
     BL.rows.slice().sort(function(a, b){ return (a.level === 'deny' ? 0 : 1) - (b.level === 'deny' ? 0 : 1) || (+b.updatedAt - +a.updatedAt); })
     .forEach(function(x){
       var row = document.createElement('div'); row.className = 'bl-row ' + x.level;
@@ -1934,6 +1949,7 @@
     });
   }
   on('bl-reload', 'click', blLoad);
+  on('bl-add', 'click', function(){ blOpen({ manual: true }); });
   on('ck-open', 'click', ckOpen);
 
   /* ── 자리 배정 ─────────────────────────────────────────────

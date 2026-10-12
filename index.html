@@ -3559,6 +3559,35 @@ html.ck-on,html.ck-on body{overflow:hidden}
 /* «자세히» 버튼은 휴대폰에서만 */
 @media (min-width:701px){ .sg-more-btn{display:none} }
 </style>
+<style id="bl-manual-1012">
+/* 2026-10-12 블랙리스트 직접 추가 · 휴대폰 신청자 카드 버튼 정리 */
+.bl-head-btns{display:flex;gap:6px;flex:0 0 auto}
+.bl-head .bl-add{background:#141B2E;border-color:#141B2E;color:#fff}
+.bl-manual{display:grid;gap:10px;margin:0 0 12px}
+.bl-manual label{display:grid;gap:5px;font-size:12.5px;font-weight:700;color:#5F6782}
+.bl-manual input{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #E3E1D8;border-radius:10px;font:16px var(--font);color:#141B2E}
+.bl-hint{margin:0;font-size:12px;line-height:1.6;color:#5F6782}
+@media (max-width:700px){
+  .bl-head{flex-wrap:wrap}
+  /* 신청자 카드: 입금 · 현장지불 · 출석 · 독촉을 같은 크기 타일로 (체크박스 대신 색과 ✓ 로 상태 표시) */
+  .sg-row .sg-paid,.sg-row .sg-onsite,.sg-row .sg-att,.sg-row .sg-remind{
+    display:flex;align-items:center;justify-content:center;gap:7px;width:100%;box-sizing:border-box;min-height:42px;padding:8px 10px;
+    border-radius:10px;border:1px solid #E3E1D8;background:#fff;color:#5F6782;font:700 13.5px var(--font);white-space:nowrap;position:relative}
+  .sg-row .sg-paid input,.sg-row .sg-att input{position:absolute;opacity:0;width:1px;height:1px;margin:0;pointer-events:none}
+  .sg-row .sg-paid::before,.sg-row .sg-att::before{content:'';flex:0 0 auto;box-sizing:border-box;width:17px;height:17px;border-radius:50%;border:2px solid #C9C6BB}
+  .sg-row .sg-paid:not(.on){background:#FDF6F6;border-color:#F0D8D8;color:#9D4B4B}
+  .sg-row .sg-paid:not(.on)::before{border-color:#D9A9A9}
+  .sg-row .sg-paid.on{background:#EEF8F2;border-color:#BFE0CC;color:#2F6F4C}
+  .sg-row .sg-att.on{background:#EEF4FB;border-color:#C9D9F2;color:#315F9B}
+  .sg-row .sg-paid.on::before,.sg-row .sg-att.on::before{content:'\2713';display:flex;align-items:center;justify-content:center;border:0;color:#fff;font-size:11px;font-weight:900}
+  .sg-row .sg-paid.on::before{background:#3E8A5F}
+  .sg-row .sg-att.on::before{background:#315F9B}
+  .sg-row .sg-onsite.on{background:#EEF4FB;border-color:#BFD0E5;color:#315E92}
+  .sg-row .sg-remind{background:#FFF8EC;border-color:#EBCB97;color:#8A5A12}
+  .sg-row .sg-paid:focus-within,.sg-row .sg-att:focus-within{outline:2px solid #141B2E;outline-offset:2px}
+  .sg-row .sg-onsite:disabled,.sg-row .sg-paid:has(input:disabled){opacity:.5}
+}
+</style>
 </head>
 <body data-lang="ja">
 
@@ -4281,7 +4310,7 @@ html.ck-on,html.ck-on body{overflow:hidden}
 
 
     <section class="sg-pane" data-p="black" hidden>
-      <div class="bl-head"><p><b>블랙리스트</b> <span id="bl-count"></span><br><small>신청은 그대로 받고, 신청 내역에만 표시합니다(체크인 · 자리 배정 화면에는 나오지 않음). 지정은 신청 목록의 «블랙» 버튼에서 합니다.</small></p><button type="button" id="bl-reload">새로고침</button></div>
+      <div class="bl-head"><p><b>블랙리스트</b> <span id="bl-count"></span><br><small>신청은 그대로 받고, 신청 내역에만 표시합니다(체크인 · 자리 배정 화면에는 나오지 않음). 신청 목록의 «블랙» 버튼으로 지정하거나, 신청 기록이 없는 사람은 «+ 직접 추가»로 올립니다.</small></p><span class="bl-head-btns"><button type="button" id="bl-add" class="bl-add">+ 직접 추가</button><button type="button" id="bl-reload">새로고침</button></span></div>
       <div id="bl-list" class="bl-list"><p class="seat-empty">불러오는 중…</p></div>
     </section>
     <section class="sg-pane" data-p="checkin" hidden>
