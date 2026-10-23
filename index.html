@@ -3993,8 +3993,8 @@ html.ck-on,html.ck-on body{overflow:hidden}
       </details>
       <details>
         <summary><span class="ko" data-c="c90">자리는 어떻게 확인하나요?</span><span class="ja" data-c="c90">席はどうやって確認しますか？</span></summary>
-        <div class="answer ko" data-c="c91">자리 배정이 공개되면 «좌석 확인» 페이지에서 볼 수 있어요. 이름은 신청할 때 입력한 이름(띄어쓰기까지 똑같이), 비밀번호는 참가 날짜 4자리예요. 예) 10월 12일 → 1012</div>
-        <div class="answer ja" data-c="c91">席の割り振りが公開されると、「席の確認」ページで確認できます。お名前はお申し込み時に入力したもの（スペースも同じように）、パスワードは参加日の4桁の数字です。例）10月12日 → 1012</div>
+        <div class="answer ko" data-c="c91">자리 배정이 공개되면 «좌석 확인» 페이지에서 볼 수 있어요. 신청할 때 입력한 이름(띄어쓰기까지 똑같이)만 넣으면 돼요.</div>
+        <div class="answer ja" data-c="c91">席の割り振りが公開されると、「席の確認」ページで確認できます。お申し込み時に入力したお名前（スペースも同じように）を入れるだけです。</div>
       </details>
     </div>
   </section>
@@ -4135,8 +4135,8 @@ html.ck-on,html.ck-on body{overflow:hidden}
             <p id="done-desc"><span class="ko">입력하신 이메일로 <b>음료비 6,000원 입금 계좌</b>를 보내드렸습니다. 입금이 확인되면 참가가 확정됩니다. 메일이 오지 않으면 스팸함을 확인해 주세요.</span><span class="ja">ご入力のメールアドレス宛に<b>ドリンク代6,000ウォンのお振込み先</b>をお送りしました。入金の確認をもってご参加が確定します。メールが届かない場合は迷惑メールフォルダをご確認ください。</span></p>
           </div>
           <div class="seat-help" style="margin:12px 0 18px;padding:15px 17px;background:#F7F8FC;border:1px solid #DEE4EF;border-radius:12px;line-height:1.8;font-size:13px">
-            <span class="ko"><b>당일 자리 확인</b><br>모임 당일 현장에서 안내하는 비밀번호와 신청 시 입력한 이름으로 <a href="seat.html">자리 조회 페이지</a>에서 확인해 주세요.</span>
-            <span class="ja"><b>当日のお席の確認</b><br>当日会場でご案内するパスワードと申込時のお名前で、<a href="seat.html">お席の確認ページ</a>からご確認ください。</span>
+            <span class="ko"><b>당일 자리 확인</b><br>신청 시 입력한 이름만 넣으면 <a href="seat.html">자리 조회 페이지</a>에서 확인할 수 있어요.</span>
+            <span class="ja"><b>当日のお席の確認</b><br>申込時のお名前を入れるだけで、<a href="seat.html">お席の確認ページ</a>から確認できます。</span>
           </div>
           <div class="done-map">
             <div class="gmap" data-gmap style="min-height:280px">
@@ -4331,7 +4331,7 @@ html.ck-on,html.ck-on body{overflow:hidden}
         <label><span>회차 수</span><input type="number" id="seat-rounds" min="1" max="6" value="3"></label>
         <label><span>배정 대상</span><select id="seat-paid"><option value="all">신청자 전체</option><option value="paid" selected>입금 확인만</option></select></label>
         <label><span>인원 배분</span><select id="seat-mode"><option value="auto" selected>자동 (고르게)</option><option value="manual">테이블별 직접 지정</option></select></label>
-        <label><span>좌석 확인 비밀번호 (참가자는 참가 날짜 4자리로 조회)</span><input type="text" id="seat-pass" maxlength="40" placeholder="비워 두면 참가 날짜 (예: 1012)" autocomplete="off"></label>
+        <label><span>좌석 확인 비밀번호 (지금은 쓰지 않음 · 참가자는 이름만으로 조회)</span><input type="text" id="seat-pass" maxlength="40" placeholder="비워 두면 참가 날짜 (예: 1012)" autocomplete="off"></label>
         <div class="seat-actions">
           <button type="button" class="primary" id="seat-run">랜덤 배정</button>
           <button type="button" id="seat-reroll">다시 섞기</button>
@@ -4351,6 +4351,7 @@ html.ck-on,html.ck-on body{overflow:hidden}
       </div>
       <div id="seat-public-state" class="off">공개 상태를 확인하는 중…</div>
       <p class="sg-dg-note" style="margin:9px 0 12px">
+        <b>2026-10-19부터 참가자는 이름만으로 자리를 조회합니다(비밀번호 없음).</b> 「저장 · 참가자 공개」를 누르면 바로 조회되고, 공개된 회차 중 가장 가까운 날짜(오늘 → 다음)를 보여 줍니다. 아래는 예전 방식 설명입니다.
         비밀번호는 <b>모임 날짜마다 운영자가 직접 정합니다.</b> 「저장 · 참가자 공개」를 누를 때 자리배정과 함께 저장되며,
         서버에는 비밀번호 원문이 아닌 해시값만 저장됩니다. 기존 비밀번호는 다시 표시되지 않으므로 잊어버렸다면 새 비밀번호로 다시 공개해 주세요.
       </p>
@@ -6402,10 +6403,10 @@ document.getElementById('mobile-top').addEventListener('click',function(){
     { id:'seat-name', kw:['이름입력','이름이안','이름을어떻게','名前の入力','名前が'],
       ko:'신청할 때 입력한 이름을 띄어쓰기까지 똑같이 넣어 주세요.\n같은 이름인 분이 있거나 계속 안 나오면 현장 스태프에게 말씀해 주세요.',
       ja:'お申し込み時に入力したお名前を、スペースも含めて同じようにご入力ください。\n同じお名前の方がいる場合や表示されない場合は、会場スタッフにお声がけください。',
-      acts:[SEAT], subs:[S('seat-pass','비밀번호','パスワード')] },
+      acts:[SEAT] },
     { id:'seat-pass', kw:['비밀번호','패스워드','パスワード','暗証番号'],
-      ko:'비밀번호는 참가 날짜예요. 월·일 숫자 4자리로 넣어 주세요.\n예) 10월 12일 → 1012',
-      ja:'パスワードは参加日です。月・日の4桁の数字でご入力ください。\n例）10月12日 → 1012',
+      ko:'자리 확인에는 비밀번호가 필요 없어요. 신청할 때 입력한 이름만 넣으면 돼요.',
+      ja:'席の確認にパスワードは必要ありません。お申し込み時のお名前を入力するだけで確認できます。',
       acts:[SEAT], subs:[S('seat-name','이름 입력','お名前の入力')] },
     { id:'refund', holi:true, kw:['환불마감','환불기한','환불언제','언제까지환불','返金期限','返金の締め切り','いつまで返金'],
       ko:'음료비 환불은 모임 전 금요일 정오(' + HOLI_KO + ')까지 요청해 주세요. 그 뒤에는 음료 준비 때문에 환불이 어려워요.\n못 오시게 되면 마감 뒤라도 꼭 알려 주세요.',
@@ -6542,7 +6543,7 @@ document.getElementById('mobile-top').addEventListener('click',function(){
     c62:[S('faq-c58','어학 실력','語学レベル'), S('faq-c60','혼자 참가','ひとり参加')],
     c66:[S('apply-ko','한국인 신청','韓国の方の申し込み'), S('apply-ja','일본인 신청','日本の方の申し込み'), S('sameday','당일 참가','当日参加'), S('waitlist','정원이 찼을 때','満席のとき'), S('nation','다른 국적','その他の国籍')],
     c68:[S('refund','환불 마감','返金の期限'), S('change','음료 변경','ドリンクの変更'), S('payfail','입금이 어려워요','振込が難しい')],
-    c90:[S('seat-name','이름 입력','お名前の入力'), S('seat-pass','비밀번호','パスワード'), S('seat-how','자리 정하는 방식','席の決め方'), S('swap','자리 바꾸는 시간','席替えの時間')]
+    c90:[S('seat-name','이름 입력','お名前の入力'), S('seat-how','자리 정하는 방식','席の決め方'), S('swap','자리 바꾸는 시간','席替えの時間')]
   };
 
   function faqItems(){
