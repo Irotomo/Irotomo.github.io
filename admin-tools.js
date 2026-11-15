@@ -655,7 +655,7 @@
     $a('sg-body').innerHTML = '<p class="st-empty">불러오는 중…</p>';
     apiPost({ action:'signups', token: ADMIN.token }).then(function(d){
       if (!d || !d.ok) throw new Error((d && d.error) || 'fail');
-      SG.rows = d.rows || [];
+      sgSetRows(d.rows);
       try { afterSeed(); } catch (e) {}
       if (d.closed) CLOSED = d.closed;   /* 품절 버튼 상태 */
       if (d.drinks) adminApplyCatalog(d.drinks);
@@ -838,7 +838,7 @@
     $a('sg-body').innerHTML = '<p class="st-empty">불러오는 중…</p>';
     apiPost({ action:'signups', token: ADMIN.token }).then(function(d){
       if (!d || !d.ok) throw new Error((d && d.error) || 'fail');
-      SG.rows = d.rows || [];
+      sgSetRows(d.rows);
       try { afterSeed(); } catch (e) {}
       if (d.closed) CLOSED = d.closed;   /* 품절 버튼 상태 */
       if (d.drinks) adminApplyCatalog(d.drinks);
@@ -980,6 +980,7 @@
         var dt = new Date(k + 'T00:00:00');
         label = k.replace(/-/g, '.') + ' (' + WD[dt.getDay()] + ')';
       }
+      var dropped = (SG.dropped || []).filter(function(x){ return (x.date || '날짜 미정') === k; });
       var sN = list.filter(function(x){ return +x.staff === 1; }).length;
       var gN = list.length - sN;
       var paidN = list.filter(function(x){ return +x.staff !== 1 && +x.paid === 1; }).length;
@@ -992,7 +993,8 @@
                   + (onsiteN ? ' · 현장 ' + onsiteN : '')
                   + ' · 출석 ' + attN + '/' + gN
                   + (sN ? ' · 스탭 ' + sN : '')
-                  + (list.some(function(x){ return x.absence; }) ? ' · 불참 ' + list.filter(function(x){ return x.absence; }).length : '') + '</span>';
+                  + (list.some(function(x){ return x.absence; }) ? ' · 불참 ' + list.filter(function(x){ return x.absence; }).length : '')
+                  + (dropped.length ? ' · 미입금 취소 ' + dropped.length : '') + '</span>';
 
       /* 주 2회 이상 운영해도 날짜별 명단이 섞이지 않도록
          각 날짜 제목에서 바로 그 날짜 명단표를 받을 수 있게 합니다. */
@@ -1029,6 +1031,7 @@
       var guests = list.filter(function(r){ return +r.staff !== 1; });
       var staff  = list.filter(function(r){ return +r.staff === 1; });
       guests.forEach(function(r){ wrap.appendChild(sgRow(r)); });
+      if (dropped.length) wrap.appendChild(unpBox(dropped));
       if (/^\d{4}-\d{2}-\d{2}$/.test(k)) {
         wrap.appendChild(staffBox(k, staff));
       } else if (staff.length) {
@@ -1351,6 +1354,13 @@
         abg.title = '기한 후 취소 ' + (+r.late_count || 0) + '회 · 무단 불참 ' + (+r.noshow_count || 0) + '회 (서버에서 불러온 시점 기준)';
         row.appendChild(abg);
       }
+      /* 미입금 취소 누적 (2026-11-15) — 다른 날짜에 입금 없이 취소한 기록이 있는 사람 */
+      if (+r.unpaid_count > 0) {
+        var ubg = document.createElement('span'); ubg.className = 'sg-abs sg-unp';
+        ubg.textContent = '미입금 취소 ' + (+r.unpaid_count) + '회';
+        ubg.title = '입금 없이 취소했거나 연락이 없어 정리한 횟수 (서버에서 불러온 시점 기준)';
+        row.appendChild(ubg);
+      }
       /* 블랙리스트 (2026-10-10) — 표시만, 신청은 그대로 받음 */
       if (r.black || +r.black_name === 1) {
         var blb = document.createElement('span');
@@ -1465,6 +1475,13 @@
     });
     att.appendChild(acb); att.appendChild(at); row.appendChild(att);
 
+    if (+r.staff !== 1 && +r.paid !== 1 && +r.onsite !== 1 && +r.attended !== 1) {
+      var unpBtn = document.createElement('button');
+      unpBtn.type = 'button'; unpBtn.className = 'sg-unp-btn'; unpBtn.textContent = '미입금 취소';
+      unpBtn.title = '입금 없이 취소한 신청 — 지우지 않고 기록으로 남깁니다';
+      unpBtn.addEventListener('click', function(){ unpOpen(r); });
+      row.appendChild(unpBtn);
+    }
     if (+r.staff !== 1) {
       var blBtn = document.createElement('button');
       blBtn.type = 'button'; blBtn.className = 'sg-bl-btn'; blBtn.textContent = r.black ? '블랙 수정' : '블랙';
@@ -1581,7 +1598,65 @@
   }
   /* 불참(2026-10-10): '' 없음 · late 기한 후(당일) 취소 · noshow 연락 없이 불참.
      absPrev — 이 날짜를 뺀 그 사람의 이전 취소·불참 횟수(서버에서 받은 값 기준, 처음 볼 때 한 번 계산) */
-  var ABS_LABEL = { late:'기한 후 취소', noshow:'무단 불참' };
+  var ABS_LABEL = { late:'기한 후 취소', noshow:'무단 불참', unpaid:'미입금 취소(본인)', unpaid_drop:'미입금 취소(연락 없음)' };
+  /* 2026-11-15 미입금 취소 (cf-73) — 입금 전에 본인이 취소했거나(unpaid) 연락이 없어 정리한(unpaid_drop) 신청.
+     지우지 않고 기록으로 남기되, 명단표·자리 배정·체크인·잔 수·독촉 대상에서는 빠지도록
+     SG.rows 에서 떼어 SG.dropped 에 따로 둡니다(신청 목록 날짜 아래 «미입금 취소» 칸과 원본 CSV 에서만 보임). */
+  var UNP_LABEL = { unpaid:'본인 취소', unpaid_drop:'연락 없음 · 정리' };
+  function isUnp(r){ return /^unpaid/.test(String(r.absence || '')); }
+  function sgSetRows(rows){
+    rows = rows || [];
+    SG.dropped = rows.filter(isUnp);
+    SG.rows = rows.filter(function(r){ return !isUnp(r); });
+  }
+  function unpSave(r, v){
+    return apiPost({ action:'signup_save', token: ADMIN.token, id: r.id, absence: v }).then(function(d){
+      if (!d || !d.ok) throw new Error((d && d.error) || 'fail');
+      blAfterChange();   /* 같은 사람의 다른 날짜 누적 횟수도 바뀌므로 명단을 다시 받습니다 */
+    });
+  }
+  function unpClose(){ var o = $a('unp-dlg'); if (o) o.remove(); }
+  function unpOpen(r){
+    unpClose();
+    var o = document.createElement('div'); o.id = 'unp-dlg'; o.className = 'unp-dlg';
+    o.innerHTML = '<div class="unp-card" role="dialog" aria-modal="true" aria-label="미입금 취소">'
+      + '<b class="unp-t"></b>'
+      + '<p class="unp-d">신청은 지우지 않고 «미입금 취소» 기록으로 남깁니다. 이 날짜의 명단표 · 자리 배정 · 체크인 · 독촉 메일에서 빠지고, 정원에서도 한 자리가 비워집니다.</p>'
+      + '<button type="button" class="unp-opt" data-v="unpaid"><b>본인이 취소 연락</b><small>입금 전에 못 온다고 알려 온 경우</small></button>'
+      + '<button type="button" class="unp-opt" data-v="unpaid_drop"><b>연락 없음 · 운영자가 정리</b><small>안내(독촉)에도 입금 · 답이 없는 경우</small></button>'
+      + '<button type="button" class="unp-x">닫기</button></div>';
+    o.querySelector('.unp-t').textContent = (r.name || '이 신청') + ' — 미입금 취소';
+    o.addEventListener('click', function(e){
+      if (e.target === o || e.target.closest('.unp-x')) return unpClose();
+      var b = e.target.closest('.unp-opt'); if (!b) return;
+      o.querySelectorAll('button').forEach(function(x){ x.disabled = true; });
+      unpSave(r, b.getAttribute('data-v')).then(unpClose).catch(function(er){ unpClose(); alert('저장하지 못했습니다. (' + er.message + ')'); });
+    });
+    document.body.appendChild(o);
+  }
+  /* 날짜 묶음 아래에 붙는 «미입금 취소» 칸 */
+  function unpBox(list){
+    var box = document.createElement('details'); box.className = 'unp-box';
+    var sm = document.createElement('summary'); sm.textContent = '미입금 취소 ' + list.length + '명 (명단 · 정원에서 제외)'; box.appendChild(sm);
+    list.forEach(function(r){
+      var row = document.createElement('div'); row.className = 'unp-row';
+      var nm = document.createElement('b'); nm.textContent = r.name || '(이름 없음)'; row.appendChild(nm);
+      var info = document.createElement('span'); info.className = 'unp-info';
+      info.textContent = [r.nat, r.email, UNP_LABEL[r.absence] || '미입금 취소'].filter(Boolean).join(' · '); row.appendChild(info);
+      var n = +r.unpaid_count || 1;
+      var cnt = document.createElement('span'); cnt.className = 'unp-cnt' + (n > 1 ? ' many' : ''); cnt.textContent = '누적 ' + n + '회'; row.appendChild(cnt);
+      var back = document.createElement('button'); back.type = 'button'; back.className = 'unp-back'; back.textContent = '되돌리기';
+      back.title = '미입금 취소 표시를 지우고 신청 목록으로 돌려놓습니다';
+      back.addEventListener('click', function(){
+        if (!confirm((r.name || '이 신청') + ' — 신청 목록으로 되돌릴까요?')) return;
+        back.disabled = true;
+        unpSave(r, '').catch(function(er){ back.disabled = false; alert('되돌리지 못했습니다. (' + er.message + ')'); });
+      });
+      row.appendChild(back);
+      box.appendChild(row);
+    });
+    return box;
+  }
   function absPrev(r){
     if (r._ap === undefined) r._ap = Math.max(0, (+r.late_count || 0) + (+r.noshow_count || 0) - (r.absence ? 1 : 0));
     return r._ap;
@@ -1810,7 +1885,7 @@
     apiPost({ action:'signups', token: ADMIN.token }).then(function(d){
       if (!d || !d.ok) throw new Error((d && d.error) || 'fail');
       if (CK.pending) return;
-      SG.rows = d.rows || [];
+      sgSetRows(d.rows);
       if (d.drinks) adminApplyCatalog(d.drinks);
       ckFillDates(); ckPaint(); try { checkinPaint(); } catch (e) {}
     }).catch(function(e){ if (manual) alert(ckT('eList') + ' (' + e.message + ')'); })
@@ -1912,7 +1987,7 @@
   function blAfterChange(){
     apiPost({ action:'signups', token: ADMIN.token }).then(function(d){
       if (!d || !d.ok) return;
-      SG.rows = d.rows || [];
+      sgSetRows(d.rows);
       try { paintSg(); } catch (e) {}
       try { checkinPaint(); } catch (e) {}
       try { if ($a('ck') && !$a('ck').hidden) { ckFillDates(); ckPaint(); } } catch (e) {}
@@ -3290,13 +3365,16 @@
   on('sg-csv', 'click', function(){
     var rows = sgVisible();
     if (!rows.length) return alert('내려받을 신청이 없습니다.');
-    var head = ['날짜','구분','이름','국적','이메일','음료','입금','출석','불참','취소·불참 누적','블랙리스트','SNS','경로','메모','신청시각'];
+    /* 미입금 취소 기록도 원본에는 남깁니다 — 화면에 보이는 날짜의 것만 (2026-11-15) */
+    var csvDays = {}; rows.forEach(function(r){ csvDays[r.date || ''] = 1; });
+    rows = rows.concat((SG.dropped || []).filter(function(r){ return csvDays[r.date || ''] === 1; }));
+    var head = ['날짜','구분','이름','국적','이메일','음료','입금','출석','불참','취소·불참 누적','미입금 취소 누적','블랙리스트','SNS','경로','메모','신청시각'];
     var q = function(v){ return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; };
     var lines = [head.map(q).join(',')];
     rows.forEach(function(r){
       lines.push([r.date, (+r.staff === 1 ? '스탭' : '참가자'), r.name, r.nat, r.email,
         SG_DRINK[r.drink] || '', (+r.paid === 1 ? '입금' : (+r.onsite === 1 ? '현장지불' : '미입금')),
-        (+r.attended === 1 ? '출석' : '미출석'), (ABS_LABEL[r.absence] || ''), (absPrev(r) + (r.absence ? 1 : 0)), (BL_LABEL[r.black] || ''), r.sns, r.src, r.memo,
+        (+r.attended === 1 ? '출석' : '미출석'), (ABS_LABEL[r.absence] || ''), (isUnp(r) ? (+r.late_count || 0) + (+r.noshow_count || 0) : absPrev(r) + (r.absence ? 1 : 0)), (+r.unpaid_count || 0), (BL_LABEL[r.black] || ''), r.sns, r.src, r.memo,
         new Date(r.createdAt).toLocaleString('ko-KR')].map(q).join(','));
     });
     /* BOM 을 붙여야 엑셀에서 한글이 깨지지 않습니다 */
