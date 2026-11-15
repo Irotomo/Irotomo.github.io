@@ -286,6 +286,15 @@ html body footer .foot-meta{color:#B9C0D6!important}
 html body footer a{color:#DDE2EF!important}
 html body footer a:hover{color:#DFA53A!important}
 </style>
+<style id="design-1115">
+/* 2026-11-15 휴대폰: 위 메뉴가 잘리지 않게, 푸터 링크가 낱말 중간에서 꺾이지 않게 — 이 블록만 지우면 원래대로 */
+@media (max-width:480px){
+  .nav-links{gap:9px}
+  body[data-design="editorial"] .nav-links a{font-size:12.5px}
+  .sns{flex-wrap:wrap;gap:10px 20px}
+  .sns a{white-space:nowrap}
+}
+</style>
 </head>
 <body data-design="editorial" data-lang="ja">
 

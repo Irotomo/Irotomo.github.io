@@ -3588,6 +3588,51 @@ html.ck-on,html.ck-on body{overflow:hidden}
   .sg-row .sg-onsite:disabled,.sg-row .sg-paid:has(input:disabled){opacity:.5}
 }
 </style>
+<style id="design-1115">
+/* 2026-11-15 디자인 점검 반영 — 이 블록만 지우면 아래 [1]~[5]가 원래대로 돌아갑니다 */
+
+/* [1] 휴대폰: 도우미 버튼이 본문 글자를 가리지 않게
+       · 아래 신청 바가 떠 있으면 바 안 왼쪽 자리로 들어감(맨 위로 버튼과 같은 방식)
+       · 신청 폼 구간(바가 없는 곳)에서는 작고 옅게 */
+@media (max-width:960px){
+  body.cta-on:not(.admin-on) #iro-bot-btn:not(.open){left:16px;bottom:calc(10px + env(safe-area-inset-bottom));
+    width:var(--mcta-bh,50px);height:var(--mcta-bh,50px);box-shadow:0 0 0 1px rgba(20,27,46,.12)}
+  body.cta-on:not(.admin-on) #iro-bot-btn:not(.open):hover{transform:none}
+  body.cta-on:not(.admin-on) #mcta{padding-left:calc(24px + var(--mcta-bh,50px))}
+  body.cta-on:not(.admin-on) .ib-tip{left:14px;bottom:calc(var(--ib-cta,0px) + 12px + env(safe-area-inset-bottom))}
+  body.cta-on:not(.admin-on) .ib-tip::after{left:18px;bottom:-7px;border:0;border-right:1px solid #E3E1D8;border-bottom:1px solid #E3E1D8}
+  body.at-apply:not(.cta-on):not(.admin-on) #iro-bot-btn:not(.open){transform:scale(.76);transform-origin:0 100%;opacity:.62}
+  body.at-apply:not(.cta-on):not(.admin-on) #iro-bot-btn:not(.open):focus-visible{transform:none;opacity:1}
+}
+
+/* [2] 휴대폰: 맨 위로 버튼 — 바가 없을 때도 바 안에 있을 때와 같은 둥근 네모 */
+@media (max-width:960px){
+  body:not(.admin-on):not(.cta-on) #mobile-top{border-radius:10px}
+}
+
+/* [3] PC: 히어로 아래 요약 카드 — 두 칸만 넓게 비어 보여서 일시·장소·참가비·신청 네 칸(2×2)으로 채움 */
+@media (min-width:961px){
+  body:not(.admin-on) main .hero-bottom .facts{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  body:not(.admin-on) main .hero-bottom .facts>div:nth-child(n){display:flex!important;border:0!important;padding:20px 30px!important}
+  body:not(.admin-on) main .hero-bottom .facts>div:nth-child(odd){border-right:1px solid var(--line)!important}
+  body:not(.admin-on) main .hero-bottom .facts>div:nth-child(-n+2){border-bottom:1px solid var(--line)!important}
+  body:not(.admin-on) main .hero-bottom .facts dt{margin-bottom:8px!important}
+  body:not(.admin-on) main .hero-bottom .facts dd{font-size:clamp(15px,1.15vw,17px)!important}
+}
+
+/* [4] PC: «참가 전에 확인해 주세요» 카드가 5장(한·일 한 쌍씩 li 10개)일 때 3장 + 2장으로 줄 끝을 맞춤 */
+@media (min-width:961px){
+  main section.wrap > .rules:has(> li:nth-child(10):last-child){grid-template-columns:repeat(6,1fr)}
+  main section.wrap > .rules:has(> li:nth-child(10):last-child) > li{grid-column:span 2}
+  main section.wrap > .rules:has(> li:nth-child(10):last-child) > li:nth-child(n+7){grid-column:span 3}
+}
+
+/* [5] 일본어 휴대폰: 지도 버튼 글자가 두 줄로 꺾이지 않게, 제목은 뜻 단위로 줄바꿈 */
+@media (max-width:960px){
+  body:not(.admin-on) main .map-side .mlinks a.ja{white-space:nowrap;font-size:12.5px;padding:10px 4px;letter-spacing:0}
+}
+h2 .nb{display:inline-block}
+</style>
 </head>
 <body data-lang="ja">
 
@@ -3937,7 +3982,7 @@ html.ck-on,html.ck-on body{overflow:hidden}
     <div class="sec-head reveal">
       <p class="eyebrow eb-dual"><span class="ko">참가 전 안내</span><span class="ja">ご参加の前に</span></p>
       <h2 class="ko" data-c="c51">참가 전에 확인해 주세요</h2>
-      <h2 class="ja" data-c="c51">ご参加の前にお読みください</h2>
+      <h2 class="ja" data-c="c51"><span class="nb">ご参加の前に</span><span class="nb">お読みください</span></h2>
     </div>
     <ul class="rules rules-open reveal">
       <li class="ko" data-c="c53">연애나 이성 만남을 목적으로 한 참가는 받지 않습니다.</li>
