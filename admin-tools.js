@@ -1412,7 +1412,8 @@
       pt.textContent = +r.paid === 1 ? '입금' : '미입금';
       pay.classList.toggle('on', +r.paid === 1);
       onsite.classList.toggle('on', +r.onsite === 1);
-      onsite.textContent = +r.onsite === 1 ? '현장지불 ✓' : '현장지불';
+      onsite.textContent = +r.onsite === 1 ? '현장결제 승인됨' : '현장결제 승인';
+      onsite.title = '현장결제 허용 여부입니다. 실제 현금 수납 상태는 아닙니다.';
       onsite.disabled = +r.waitlisted === 1;
       paintRemindBtn();
     }
@@ -1436,7 +1437,7 @@
 
     onsite.addEventListener('click', function(){
       var turningOn = +r.onsite !== 1;
-      if(turningOn && !confirm((r.name||'이 참가자')+' 님을 「현장지불」로 확정할까요?\n현장지불 안내 메일이 자동 발송됩니다.')) return;
+      if(turningOn && !confirm((r.name||'이 참가자')+' 님의 현장결제를 승인할까요?\n안내 메일이 자동 발송됩니다. 실제 수납 완료로 기록되지는 않습니다.')) return;
       cb.disabled=true; onsite.disabled=true;
       apiPost({action:'signup_save', token:ADMIN.token, id:r.id, onsite:turningOn?1:0, paid:turningOn?0:r.paid})
         .then(function(d){
@@ -1550,7 +1551,7 @@
       info.appendChild(n);info.appendChild(meta);
       var pay=document.createElement('span');
       pay.className='checkin-pay'+((+r.staff===1||+r.paid===1)?' ok':(+r.onsite===1?' onsite':''));
-      pay.textContent=(+r.staff===1?'스탭':(+r.paid===1?'입금':(+r.onsite===1?'현장지불':'미입금')));
+      pay.textContent=(+r.staff===1?'스탭':(+r.paid===1?'입금':(+r.onsite===1?'현장결제 승인':'미입금')));
       var go=document.createElement('button');go.type='button';go.className='checkin-go';
       go.textContent=+r.attended===1?'출석 완료':'출석 체크';
       go.addEventListener('click',function(){
@@ -1665,19 +1666,21 @@
      처음 열 때는 사이트에서 고른 언어를 따릅니다. 신청 목록 등 다른 관리자 화면은 한국어 그대로입니다. */
   var CKT = {
     ko: { dlg:'체크인', close:'닫기', date:'모임 날짜', refresh:'새로고침', loading:'불러오는 중…', att:' 출석',
-      search:'이름 검색 · 초성(ㅎㄱㄷ)도 돼요', all:'전체', todo:'미출석', done:'출석', unpaid:'미입금', abs:'불참',
+      search:'이름 검색 · 초성(ㅎㄱㄷ)도 돼요', all:'전체', todo:'미출석', done:'출석', onsite:'현장결제 예정', unpaid:'미입금', abs:'불참',
+      onsiteHint:'현장결제가 승인된 분만 표시합니다. 실제 수납 여부는 기록되지 않습니다.', emptyOnsite:'이 날짜에 현장결제 예정자가 없습니다.',
       undo:'되돌리기', late:'기한 후 취소', lateS:'당일·환불 마감 뒤에 취소 연락', noshow:'무단 불참', noshowS:'연락 없이 오지 않음',
       clear:'불참 표시 지우기', wd:['일','월','화','수','목','금','토'], emptyDay:'이 날짜에 신청자가 없습니다.', emptyQ:'찾는 이름이 없습니다.',
       ja:'일본', ko:'한국', staff:'스탭', ppl:'명', noname:'이름 없음', nodrink:'음료 없음',
-      payStaff:'스탭', payPaid:'입금', payOnsite:'현장지불', payUnpaid:'미입금', absBtn:'불참', absMark:' 불참 표시',
+      payStaff:'스탭', payPaid:'입금', payOnsite:'현장결제 승인', payUnpaid:'미입금', absBtn:'불참', absMark:' 불참 표시',
       tOn:' 출석', tOff:' 출석 취소', tClear:' 불참 표시 지움', sheetT:' — 불참 표시',
       eAtt:' 출석을 저장하지 못했습니다. 와이파이를 확인하고 다시 눌러 주세요.', eAbs:' 불참 표시를 저장하지 못했습니다', eList:'명단을 불러오지 못했습니다', other:'日本語' },
     ja: { dlg:'チェックイン', close:'閉じる', date:'開催日', refresh:'更新', loading:'読み込み中…', att:' 出席',
-      search:'名前で検索（ローマ字もOK）', all:'全員', todo:'未出席', done:'出席', unpaid:'未入金', abs:'欠席',
+      search:'名前で検索（ローマ字もOK）', all:'全員', todo:'未出席', done:'出席', onsite:'当日払い予定', unpaid:'未入金', abs:'欠席',
+      onsiteHint:'当日払いが承認された方のみ表示します。現金を受け取ったかどうかは記録されません。', emptyOnsite:'この日に当日払いの予定者はいません。',
       undo:'元に戻す', late:'期限後キャンセル', lateS:'当日・返金締切後にキャンセルの連絡', noshow:'無断欠席', noshowS:'連絡なしで来なかった',
       clear:'欠席の記録を消す', wd:['日','月','火','水','木','金','土'], emptyDay:'この日の申込者はいません。', emptyQ:'該当する名前がありません。',
       ja:'日本', ko:'韓国', staff:'スタッフ', ppl:'名', noname:'名前なし', nodrink:'ドリンクなし',
-      payStaff:'スタッフ', payPaid:'入金済み', payOnsite:'現地払い', payUnpaid:'未入金', absBtn:'欠席', absMark:' の欠席を記録',
+      payStaff:'スタッフ', payPaid:'入金済み', payOnsite:'当日払い承認済み', payUnpaid:'未入金', absBtn:'欠席', absMark:' の欠席を記録',
       tOn:' 出席', tOff:' 出席を取り消し', tClear:' 欠席の記録を削除', sheetT:' — 欠席の記録',
       eAtt:' の出席を保存できませんでした。Wi-Fiを確認して、もう一度押してください。', eAbs:' の欠席の記録を保存できませんでした', eList:'名簿を読み込めませんでした', other:'한국어' }
   };
@@ -1706,6 +1709,9 @@
     if (+r.onsite === 1) return ['onsite', ckT('payOnsite')];
     return ['unpaid', ckT('payUnpaid')];
   }
+  // Approval is not cash collection. Keep checked-in guests in the queue
+  // because attendance does not prove payment, but leave out recorded absences.
+  function ckOnsite(r){ return !r.absence && ckPay(r)[0] === 'onsite'; }
   function ckDrink(r){
     var d = (ADMIN_DRINK_CATALOG || []).filter(function(x){ return x.id === r.drink; })[0];
     return d ? ((CK.lang === 'ja' && d.ja) ? d.ja : d.ko) : (r.drink ? String(r.drink) : ckT('nodrink'));
@@ -1718,6 +1724,13 @@
     el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', ckT('dlg'));
     (SG.rows || []).forEach(absPrev);
     el.innerHTML =
+      '<style>' +
+        '@media(max-width:560px){#ck .ck-f{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible}' +
+        '#ck .ck-f button{display:flex;justify-content:center;align-items:center;gap:4px;height:auto;min-height:44px;padding:5px;white-space:normal;font-size:12px;line-height:1.2}' +
+        '#ck .ck-f button em{margin-left:0;white-space:nowrap}}' +
+        '#ck .ck-onsite-note{margin:8px 0 0;color:#DDE2EF;font-size:12px;line-height:1.5}' +
+        '#ck .ck-onsite-note[hidden]{display:none}' +
+      '</style>' +
       '<div class="ck-top">' +
         '<div class="ck-r1"><button type="button" class="ck-x" id="ck-x" aria-label="' + ckT('close') + '">✕</button>' +
         '<select id="ck-date" aria-label="' + ckT('date') + '"></select>' +
@@ -1729,9 +1742,11 @@
           '<button type="button" data-f="all" aria-pressed="true">' + ckT('all') + '<em></em></button>' +
           '<button type="button" data-f="todo" aria-pressed="false">' + ckT('todo') + '<em></em></button>' +
           '<button type="button" data-f="done" aria-pressed="false">' + ckT('done') + '<em></em></button>' +
+          '<button type="button" data-f="onsite" aria-pressed="false"><span>' + ckT('onsite') + '</span><em></em></button>' +
           '<button type="button" data-f="unpaid" aria-pressed="false">' + ckT('unpaid') + '<em></em></button>' +
           '<button type="button" data-f="abs" aria-pressed="false">' + ckT('abs') + '<em></em></button>' +
         '</div>' +
+        '<p class="ck-onsite-note" id="ck-onsite-note" hidden>' + ckT('onsiteHint') + '</p>' +
       '</div>' +
       '<div class="ck-list" id="ck-list"></div>' +
       '<div class="ck-toast" id="ck-toast" hidden><span id="ck-toast-t"></span><button type="button" id="ck-undo">' + ckT('undo') + '</button></div>' +
@@ -1783,23 +1798,29 @@
     var all = (SG.rows || []).filter(function(r){ return r.date === d && +r.waitlisted !== 1; });
     var done = all.filter(function(r){ return +r.attended === 1; }).length;
     var unpaid = all.filter(function(r){ return ckPay(r)[0] === 'unpaid'; }).length;
+    var onsite = all.filter(ckOnsite).length;
     var absN = all.filter(function(r){ return !!r.absence; }).length;
     all.forEach(absPrev);
     $a('ck-n').textContent = done;
     $a('ck-all').textContent = '/' + all.length + ckT('att');
     $a('ck-bar').style.width = (all.length ? Math.round(done * 100 / all.length) : 0) + '%';
-    var cnt = { all:all.length, todo:all.length - done - absN, done:done, unpaid:unpaid, abs:absN };
+    var cnt = { all:all.length, todo:all.length - done - absN, done:done, onsite:onsite, unpaid:unpaid, abs:absN };
+    $a('ck-onsite-note').hidden = CK.f !== 'onsite';
     $a('ck-f').querySelectorAll('button').forEach(function(b){ b.querySelector('em').textContent = cnt[b.dataset.f]; });
     var list = all.filter(function(r){
       if (CK.f === 'todo' && (+r.attended === 1 || r.absence)) return false;
       if (CK.f === 'abs' && !r.absence) return false;
       if (CK.f === 'done' && +r.attended !== 1) return false;
       if (CK.f === 'unpaid' && ckPay(r)[0] !== 'unpaid') return false;
+      if (CK.f === 'onsite' && !ckOnsite(r)) return false;
       return ckMatch(r, q);
     });
     box.innerHTML = '';
     if (!all.length) { box.innerHTML = '<p class="ck-empty">' + ckT('emptyDay') + '</p>'; return; }
-    if (!list.length) { box.innerHTML = '<p class="ck-empty">' + ckT('emptyQ') + '</p>'; return; }
+    if (!list.length) {
+      box.innerHTML = '<p class="ck-empty">' + ckT(CK.f === 'onsite' && !onsite ? 'emptyOnsite' : 'emptyQ') + '</p>';
+      return;
+    }
     /* 일본 → 한국 → 스탭 묶음, 각 묶음 안은 이름순(순서는 출석해도 바뀌지 않음) */
     var groups = [
       [ckT('ja'), nameSort(list.filter(function(r){ return +r.staff !== 1 && seatIsJa(r); }), true)],
