@@ -3881,6 +3881,45 @@ body.admin-on dialog.iro-chat-window .iro-chat-grip{color:#446777}
   body.admin-on dialog.iro-chat-window .iro-chat-adjust button:last-child{margin-left:0}
 }
 
+/* Compact admin inbox: carry the toolbar palette into the expanded tray. */
+body.admin-on #admin-bar #iro-admin-inbox {
+  margin-block-start:5px;
+  border:1px solid #cbd8df;
+  border-radius:14px;
+  background:#f5f8fa;
+  box-shadow:0 12px 28px -12px #101c3459;
+}
+body.admin-on #admin-bar :is(#iq-open,#adm-alerts-open)[aria-expanded="true"] {
+  background:#30435a;
+  border-color:#85afa7;
+  color:#fff;
+}
+body.admin-on #admin-bar #iro-admin-inbox .iro-inbox-head {
+  justify-content:space-between;
+  flex-wrap:wrap;
+  background:linear-gradient(110deg,#eaf1f4,#edf5f2);
+  border-bottom:1px solid #d3e0e5;
+}
+body.admin-on #admin-bar #iro-admin-inbox .iro-inbox-head h2 {color:var(--mail-ink)}
+body.admin-on #admin-bar #iro-admin-inbox .iro-inbox-buttons {
+  display:flex;flex-wrap:wrap;gap:5px;
+}
+body.admin-on #admin-bar #iro-admin-inbox .iro-inbox-head button {
+  background:#f9fbfc;border-color:#cbd8df;color:#344b60;
+}
+body.admin-on #admin-bar #iro-admin-inbox .iro-inbox-head button:first-child {
+  background:#def0e9;border-color:#b9d8ca;color:#184e40;
+}
+body.admin-on #admin-bar #iro-admin-inbox .iro-inbox-list {border:0;background:#fff}
+body.admin-on #admin-bar #iro-admin-inbox .iro-inbox-row {border-bottom-color:#e5edf1}
+body.admin-on #admin-bar #iro-admin-inbox .iro-inbox-row:last-child {border-bottom:0}
+body.admin-on #admin-bar #iro-admin-inbox .iro-inbox-row.is-new {
+  background:#f2f8f6;box-shadow:inset 2px 0 #568b7e;
+}
+body.admin-on #admin-bar #iro-admin-inbox .iro-inbox-detail {
+  background:#f7faf9;border-color:#c7dcd4;color:#224f47;
+}
+
 /* Animate paint, not measured dialog geometry or the toolbar's reserved height. */
 @keyframes iroInboxReveal {
   from {opacity:0;clip-path:inset(0 0 22% 0);transform:translateY(-6px)}
