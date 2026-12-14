@@ -3681,6 +3681,35 @@ h2 .nb{display:inline-block}
  body:not(.admin-on) #apply .sec-head .payment-exception{margin-top:10px}
 }
 </style>
+<style id="iro-admin-inbox-css">
+/* Administrator inbox only: static flow below the header, never a modal. */
+#iro-admin-inbox[hidden],body:not(.admin-on) #iro-admin-inbox{display:none!important}
+body.admin-on #iro-admin-inbox{box-sizing:border-box;max-width:1100px;margin:14px auto 22px;padding:18px;border:1px solid #d5dfd9;border-radius:16px;background:#f5faf7;color:#1b342b;scroll-margin-top:145px}
+#iro-admin-inbox *,#iro-admin-inbox *::before,#iro-admin-inbox *::after{box-sizing:border-box}
+#iro-admin-inbox h2{margin:0;font-size:19px;letter-spacing:-.03em;color:inherit}
+#iro-admin-inbox p{margin:4px 0;color:#41534d}
+#iro-admin-inbox .iro-inbox-head,#iro-admin-inbox .iro-inbox-buttons{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+#iro-admin-inbox .iro-inbox-head{padding-bottom:12px}
+#iro-admin-inbox button{border:1px solid #b9cec3;background:#fff;color:#214739;min-height:38px;border-radius:9px;padding:5px 10px;font:inherit;font-size:13px;cursor:pointer}
+#iro-admin-inbox button:disabled{opacity:.55;cursor:default}
+#iro-admin-inbox button:focus-visible{outline:2px solid #207453;outline-offset:2px}
+#iro-admin-inbox .iro-inbox-grid.is-full{display:grid;grid-template-columns:minmax(200px,.85fr) minmax(0,1.4fr);gap:12px;align-items:start}
+#iro-admin-inbox .iro-inbox-list{display:grid;gap:5px;padding:0;margin:0;list-style:none;max-height:470px;overflow:auto}
+#iro-admin-inbox .iro-inbox-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 11px;border:1px solid #dde8e0;border-radius:10px;background:#fff}
+#iro-admin-inbox .iro-inbox-row.is-new{border-inline-start:3px solid #287655}
+#iro-admin-inbox .iro-inbox-row.is-selected{background:#eaf5ed;border-color:#81ac95}
+#iro-admin-inbox .iro-inbox-row strong{font-size:14px;overflow-wrap:anywhere}
+#iro-admin-inbox .iro-inbox-row time,#iro-admin-inbox .iro-inbox-stamp{font-size:12px;color:#446154}
+#iro-admin-inbox .iro-inbox-snippet{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:13px}
+#iro-admin-inbox .iro-inbox-stream{max-height:470px;overflow:auto;min-width:0;padding:10px;display:grid;gap:8px;border:1px solid #dce7e0;border-radius:12px;background:#eef5f0;overscroll-behavior:contain}
+#iro-admin-inbox .iro-inbox-bubble{width:fit-content;max-width:100%;min-width:min(180px,100%);padding:10px 12px;border:1px solid #d5e6da;border-radius:4px 13px 13px 13px;background:white;overflow-wrap:anywhere}
+#iro-admin-inbox .iro-inbox-bubble.is-selected{border-color:#679f82;outline:1px solid #679f82}
+#iro-admin-inbox .iro-inbox-message{white-space:pre-wrap;margin:7px 0;line-height:1.6}
+#iro-admin-inbox .iro-inbox-contact{font-size:12px}
+#iro-admin-inbox .iro-inbox-pager{justify-content:flex-start;margin-top:10px}
+@media(max-width:1150px){body.admin-on #iro-admin-inbox{margin-inline:12px}}
+@media(max-width:700px){body.admin-on #iro-admin-inbox{padding:12px}#iro-admin-inbox .iro-inbox-grid.is-full{grid-template-columns:minmax(0,1fr)}#iro-admin-inbox .iro-inbox-grid.is-full .iro-inbox-list{max-height:200px}#iro-admin-inbox .iro-inbox-stream{max-height:55vh}#iro-admin-inbox button{min-height:44px}}
+</style>
 </head>
 <body data-lang="ja">
 
@@ -4580,23 +4609,6 @@ h2 .nb{display:inline-block}
 </div>
 
 
-<div class="adm-dim" id="iq-box"><section class="adm-card" role="dialog" aria-modal="true" aria-label="비공개 문의" style="max-width:580px">
-<h3>비공개 문의 · 최근 30일</h3><p>확인 처리는 메일을 보내지 않습니다.</p>
-<button type="button" id="iq-refresh">새로고침</button>
-<ul id="iq-rows" style="max-height:48vh;overflow:auto;overflow-wrap:anywhere;display:grid;gap:16px"></ul>
-<button type="button" id="iq-prev" disabled>이전</button><button type="button" id="iq-next" disabled>다음</button>
-<button type="button" data-adm-close>닫기</button></section></div>
-<div class="adm-dim" id="adm-alerts">
- <section class="adm-card" role="dialog" aria-modal="true" aria-labelledby="adm-alerts-title" style="max-width:580px">
-  <h3 id="adm-alerts-title">관리자 알림함</h3>
-  <p>최근 90일, 최신 100건. 신청 내역에서 해당 회차를 확인할 수 있습니다.</p>
-  <label><input id="adm-alerts-unread" type="checkbox"> 미확인만</label>
-  <button id="adm-alerts-refresh" type="button">새로고침</button>
-  <p id="adm-alerts-status" role="status"></p>
-  <ul id="adm-alerts-rows" aria-live="polite" style="display:grid;gap:12px;padding-left:20px;max-height:48vh;overflow:auto"></ul>
-  <button type="button" data-adm-close>닫기</button>
- </section>
-</div>
 <div class="adm-dim" id="adm-stats">
   <div class="adm-card stats-card">
     <div class="stats-head">

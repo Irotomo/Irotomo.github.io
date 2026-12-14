@@ -86,90 +86,157 @@
   }
   window.addEventListener('resize', fitBar);
 
-  var iqOpen=$a('iq-open'),iqBox=$a('iq-box'),iqRows=$a('iq-rows'),iqSeq=0,iqOffset=0;
-  function loadInquiries(countOnly){
-    if(!iqOpen || !ADMIN.token) return;
-    var seq=++iqSeq;
-    if(!countOnly) iqRows.textContent='불러오는 중…';
-    apiPost({action:'inquiry_list',token:ADMIN.token,countOnly:countOnly,offset:iqOffset}).then(function(d){
-      if(seq!==iqSeq)return;
-      if(!d.ok)throw Error();
-      iqOpen.textContent='비공개 문의'+(d.unread?' ('+Number(d.unread)+')':'');
-      if(countOnly)return;
-      $a('iq-prev').disabled=!iqOffset;
-      $a('iq-next').disabled=!d.more;
-      iqRows.textContent=d.rows.length?'':'접수된 문의가 없습니다.';
-      iqRows.scrollTop=0;
-      d.rows.forEach(function(x){
-        var li=document.createElement('li'),msg=document.createElement('p'),btn=document.createElement('button');
-        li.textContent=new Date(Number(x.created_at)).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+' · '+(x.email||'회신 주소 없음');
-        msg.style.whiteSpace='pre-wrap'; msg.textContent=x.message;li.appendChild(msg);
-        btn.type='button';btn.disabled=!!x.read_at;btn.textContent=x.read_at?'확인 완료':'확인 처리';
-        btn.onclick=function(){
-          btn.disabled=true;
-          apiPost({action:'inquiry_read',token:ADMIN.token,id:x.id}).then(function(y){
-            if(!y.ok)throw Error();
-            if(seq===iqSeq)loadInquiries(false);
-          }).catch(function(){btn.disabled=false;btn.textContent='저장 실패 · 다시 시도';});
-        };
-        li.appendChild(btn);iqRows.appendChild(li);
+  /* Inline, administrator-only inbox. Public FAQ and Worker actions are unchanged. */
+  var inboxKinds = {
+    iq:{button:$a('iq-open'), label:'비공개 문의', endpoint:'inquiry_list', read:'inquiry_read', key:'id', offset:0, rows:[], seq:0},
+    alert:{button:$a('adm-alerts-open'), label:'알림함', endpoint:'admin_alerts', read:'admin_alert_read', key:'alert_key', offset:0, rows:[], seq:0}
+  };
+  var inboxLabel = {black_watch:'주의 인물과 이메일 일치',black_deny:'참가 거부 필요 · 이메일 일치',name_match:'동명이인 확인 필요',waitlist_open:'대기 접수 시작',signup_mail_failed:'신청 관련 메일 오류'};
+  var inboxCurrent='', inboxFull=false, inboxSelected='', inboxOnly=false;
+  var inbox = null;
+  function inboxEl(tag, cls, txt) {
+    var x=document.createElement(tag);
+    if(cls) x.className=cls;
+    if(txt!==undefined) x.textContent=txt;
+    return x;
+  }
+  function inboxButton(txt, action, cls) {
+    var x=inboxEl('button',cls||'',txt);x.type='button';x.onclick=action;return x;
+  }
+  function inboxDate(t) {
+    return new Date(Number(t)).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+  }
+  function inboxTitle(kind,x) {
+    return kind==='alert' ? (inboxLabel[x.kind]||'운영 알림') : (x.email?'회신 가능한 문의':'회신 주소 없는 문의');
+  }
+  function inboxText(kind,x) {
+    return kind==='alert' ? ('모임 날짜: '+String(x.event_date||'미정')) : String(x.message||'');
+  }
+  function inboxControls() {
+    Object.keys(inboxKinds).forEach(function(k) {
+      var b=inboxKinds[k].button;if(b){b.setAttribute('aria-controls','iro-admin-inbox');b.setAttribute('aria-expanded',String(inboxCurrent===k));}
+    });
+  }
+  function inboxClose() {
+    if(!inboxCurrent) return;
+    var s=inboxKinds[inboxCurrent];s.seq++;s.rows=[];
+    inboxCurrent='';inboxFull=false;inboxSelected='';
+    inbox.hidden=true;inbox.replaceChildren();inboxControls();
+    if(s.button)s.button.focus({preventScroll:true});
+  }
+  function inboxHeading(kind) {
+    var s=inboxKinds[kind], header=inboxEl('header','iro-inbox-head'), section=inboxEl('div','iro-inbox-title'), actions=inboxEl('div','iro-inbox-buttons');
+    var h=inboxEl('h2','',s.label);h.id='iro-inbox-title';section.appendChild(h);
+    section.appendChild(inboxEl('p','',inboxFull?'전체 목록 · 최신순':(kind==='iq'?'최근 접수 5건 · 일반 방문자에게 보이지 않아요.':'최근 주요 알림 5건')));
+    actions.appendChild(inboxButton(inboxFull?'간단히':'전체 보기',function(){inboxFull=!inboxFull;inboxSelected='';inboxRender(kind);}));
+    actions.appendChild(inboxButton('새로고침',function(){inboxFetch(kind,false);}));
+    actions.appendChild(inboxButton('접기',inboxClose));
+    header.append(section,actions);
+    if(kind==='alert'&&inboxFull){
+      var l=inboxEl('label','iro-inbox-filter'),c=document.createElement('input');
+      c.type='checkbox';c.checked=inboxOnly;
+      c.onchange=function(){inboxOnly=c.checked;inboxSelected='';inboxFetch('alert',false);};
+      l.append(c,document.createTextNode(' 미확인만'));actions.appendChild(l);
+    }
+    return header;
+  }
+  function inboxShowDetail(kind,itemKey,moveFocus){
+    inboxFull=true;inboxSelected=itemKey;inboxRender(kind);
+    var node=inbox.querySelector('.iro-inbox-bubble.is-selected');
+    if(node){
+      var stream=node.parentElement;
+      stream.scrollTop=Math.max(0,node.offsetTop-stream.offsetTop-8);
+      if(moveFocus){
+        node.focus({preventScroll:true});
+        if(window.matchMedia('(max-width: 700px)').matches)node.scrollIntoView({block:'nearest'});
+      }
+    }
+  }
+  function inboxRead(kind,x,btn) {
+    var s=inboxKinds[kind],p={action:s.read,token:ADMIN.token};
+    p[kind==='iq'?'id':'key']=x[s.key];btn.disabled=true;
+    apiPost(p).then(function(d){if(!d||!d.ok)throw Error('read');
+      if(inboxCurrent===kind) inboxFetch(kind,false);else inboxFetch(kind,true);
+    }).catch(function(){btn.disabled=false;btn.textContent='저장 실패 · 다시 시도';});
+  }
+  function inboxRender(kind) {
+    if(inboxCurrent!==kind) return;
+    var s=inboxKinds[kind];
+    inbox.replaceChildren(inboxHeading(kind));
+    if(s.err){inbox.appendChild(inboxEl('p','iro-inbox-status','내역을 불러오지 못했어요. 새로고침해 주세요.'));return;}
+    if(!s.rows.length){inbox.appendChild(inboxEl('p','iro-inbox-status',kind==='iq'?'접수된 문의가 없어요.':'표시할 알림이 없어요.'));return;}
+    var grid=inboxEl('div',inboxFull?'iro-inbox-grid is-full':'iro-inbox-grid');
+    var list=inboxEl('ul','iro-inbox-list');list.setAttribute('aria-label',s.label+' 목록');
+    var rows=s.rows.slice(0,inboxFull?s.rows.length:5);
+    rows.forEach(function(x){
+      var active=inboxSelected===x[s.key],li=inboxEl('li','iro-inbox-row'+(x.read_at?'':' is-new')+(active?' is-selected':''));
+      var meta=inboxEl('div'),title=inboxEl('strong','',(x.read_at?'':'● ')+inboxTitle(kind,x));
+      var preview=inboxText(kind,x).replace(/\s+/g,' ').trim();
+      meta.append(title,inboxEl('p','iro-inbox-snippet',preview),inboxEl('time','',inboxDate(x.created_at)));
+      var detail=inboxButton('상세',function(){inboxShowDetail(kind,x[s.key],true);},'iro-inbox-detail');
+      detail.setAttribute('aria-label',inboxTitle(kind,x)+' 상세');
+      li.ondblclick=function(ev){if(!ev.target.closest('button'))inboxShowDetail(kind,x[s.key],true);};
+      li.append(meta,detail);list.appendChild(li);
+    });
+    grid.appendChild(list);
+    if(inboxFull){
+      var stream=inboxEl('div','iro-inbox-stream');stream.setAttribute('aria-label',s.label+' 상세 타임라인');
+      rows.forEach(function(x){
+        var card=inboxEl('article','iro-inbox-bubble'+(inboxSelected===x[s.key]?' is-selected':''));
+        card.tabIndex=-1;
+        card.append(inboxEl('div','iro-inbox-stamp',inboxDate(x.created_at)+(x.read_at?' · 확인 완료':' · 미확인')),
+          inboxEl('strong','',inboxTitle(kind,x)),inboxEl('p','iro-inbox-message',inboxText(kind,x)));
+        if(kind==='iq'&&x.email)card.appendChild(inboxEl('p','iro-inbox-contact','회신 이메일: '+x.email));
+        if(!x.read_at){
+          var mark=inboxButton('확인 처리',function(){inboxRead(kind,x,mark);});
+          card.appendChild(mark);
+        }
+        stream.appendChild(card);
       });
-    }).catch(function(){if(seq===iqSeq){iqOpen.textContent='비공개 문의 · 재시도';iqRows.textContent='연결 실패. 새로고침해 주세요.';}});
+      grid.appendChild(stream);
+    }
+    inbox.appendChild(grid);
+    if(inboxFull&&kind==='iq'&&(s.offset||s.more)){
+      var pager=inboxEl('div','iro-inbox-buttons iro-inbox-pager');
+      var prev=inboxButton('이전',function(){s.offset=Math.max(0,s.offset-20);inboxSelected='';inboxFetch(kind,false);});
+      var next=inboxButton('다음',function(){s.offset+=20;inboxSelected='';inboxFetch(kind,false);});
+      prev.disabled=!s.offset;next.disabled=!s.more;pager.append(prev,next);inbox.appendChild(pager);
+    }
   }
-  if(iqOpen&&iqBox){
-    iqOpen.onclick=function(){iqOffset=0;openDim(iqBox);loadInquiries(false);};
-    $a('iq-prev').onclick=function(){iqOffset=Math.max(0,iqOffset-20);loadInquiries(false);};
-    $a('iq-next').onclick=function(){iqOffset+=20;loadInquiries(false);};
-    $a('iq-refresh').onclick=function(){iqOffset=0;loadInquiries(false);};
-    new MutationObserver(function(){if(!iqBox.classList.contains('on')){iqSeq++;iqRows.replaceChildren();}}).observe(iqBox,{attributes:true,attributeFilter:['class']});
-  }
-  var alertBtn = $a('adm-alerts-open');
-  var alertBox = $a('adm-alerts');
-  var alertOnly = $a('adm-alerts-unread');
-  var alertRows = $a('adm-alerts-rows');
-  var alertSeq = 0;
-  var alertLabels = {black_watch:'주의 인물과 이메일 일치',black_deny:'참가 거부 필요 · 이메일 일치',name_match:'동명이인 확인 필요',waitlist_open:'대기 접수 시작',signup_mail_failed:'신청 관련 메일 오류'};
-  function fetchAdminAlerts(list){
-    if (!ADMIN.token || !alertBtn) return;
-    var seq = list ? ++alertSeq : alertSeq;
-    if (list) { alertRows.textContent = '불러오는 중…'; $a('adm-alerts-status').textContent=''; }
-    apiPost({action:'admin_alerts',token:ADMIN.token,countOnly:!list,unreadOnly:list && alertOnly.checked})
+  function inboxFetch(kind,countOnly) {
+    var s=inboxKinds[kind];if(!s.button||!ADMIN.token)return;
+    var seq=++s.seq, origToken=ADMIN.token;
+    if(!countOnly&&inboxCurrent===kind){inbox.replaceChildren(inboxHeading(kind),inboxEl('p','iro-inbox-status','불러오는 중…'));}
+    apiPost({action:s.endpoint,token:origToken,countOnly:!!countOnly,offset:s.offset,unreadOnly:kind==='alert'&&inboxFull&&inboxOnly})
       .then(function(d){
-        if (seq !== alertSeq) return;
-        if (!d || !d.ok) throw new Error('unavailable');
-        var n=Number(d.unread)||0;
-        alertBtn.textContent=n>0 ? '알림함 ('+(n>99?'99+':n)+')' : '알림함';
-        if (!list) return;
-        alertRows.replaceChildren();
-        if (!(d.rows||[]).length) { alertRows.textContent='표시할 알림이 없습니다.'; return; }
-        d.rows.forEach(function(x){
-          var row=document.createElement('li'), head=document.createElement('strong');
-          head.textContent=(alertLabels[x.kind]||'운영 알림')+(x.read_at?'':' · 미확인');
-          row.appendChild(head);
-          var info=document.createElement('p');
-          var when=new Date(Number(x.created_at)).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'});
-          info.textContent='모임 '+x.event_date+' · 기록 '+when;
-          row.appendChild(info);
-          if (!x.read_at) {
-            var btn=document.createElement('button'); btn.type='button'; btn.textContent='확인 처리';
-            btn.addEventListener('click',function(){
-              btn.disabled=true;
-              apiPost({action:'admin_alert_read',token:ADMIN.token,key:x.alert_key}).then(function(y){
-                if (!y || !y.ok) throw new Error('unavailable'); fetchAdminAlerts(true);
-              }).catch(function(){btn.disabled=false;$a('adm-alerts-status').textContent='확인 상태를 저장하지 못했습니다. 다시 시도해 주세요.';});
-            });
-            row.appendChild(btn);
-          }
-          alertRows.appendChild(row);
-        });
+        if(seq!==s.seq||ADMIN.token!==origToken)return;
+        if(!d||!d.ok)throw Error('list');
+        var n=Number(d.unread)||0;s.button.textContent=s.label+(n>0?' ('+(n>99?'99+':n)+')':'');
+        if(countOnly||inboxCurrent!==kind)return;
+        s.err=false;s.more=!!d.more;s.rows=Array.isArray(d.rows)?d.rows:[];inboxRender(kind);
       }).catch(function(){
-        if (list && seq===alertSeq) alertRows.textContent='알림함에 연결하지 못했습니다. 다시 시도해 주세요.';
+        if(!countOnly&&seq===s.seq&&inboxCurrent===kind){s.err=true;inboxRender(kind);}
       });
   }
-  if (alertBtn && alertBox) {
-    alertBtn.addEventListener('click',function(){openDim(alertBox);fetchAdminAlerts(true);});
-    alertOnly.addEventListener('change',function(){fetchAdminAlerts(true);});
-    $a('adm-alerts-refresh').addEventListener('click',function(){fetchAdminAlerts(true);});
+  function inboxToggle(kind) {
+    if(!ADMIN.token||!inbox) return;
+    if(inboxCurrent===kind){inboxClose();return;}
+    if(inboxCurrent){var old=inboxKinds[inboxCurrent];old.seq++;old.rows=[];}
+    inboxCurrent=kind;inboxFull=false;inboxSelected='';inboxOnly=false;
+    inboxKinds[kind].offset=0;inboxKinds[kind].err=false;
+    inbox.hidden=false;inboxControls();inboxFetch(kind,false);
+    var bar=$a('admin-bar'),pub=$a('nav');
+    inbox.style.scrollMarginTop=((bar?bar.offsetHeight:0)+(pub?pub.offsetHeight:0)+12)+'px';
+    inbox.scrollIntoView({block:'start'});
+  }
+  if(inboxKinds.iq.button&&inboxKinds.alert.button){
+    inbox=inboxEl('section','iro-inbox');inbox.id='iro-admin-inbox';inbox.hidden=true;
+    inbox.setAttribute('aria-labelledby','iro-inbox-title');
+    var publicNav=$a('nav'), publicMain=$a('top');
+    if(publicNav)publicNav.after(inbox);else if(publicMain)publicMain.before(inbox);else document.body.appendChild(inbox);
+    inbox.addEventListener('keydown',function(e){if(e.key==='Escape'){e.stopPropagation();inboxClose();}});
+    Object.keys(inboxKinds).forEach(function(k){inboxKinds[k].button.onclick=function(){inboxToggle(k);};});
+    inboxControls();
   }
 
   function startEdit(){
@@ -186,8 +253,8 @@
     if ($a('archive-refresh')) $a('archive-refresh').click();
     $a('adm-reset').disabled = true;
     fitBar(); count();
-    loadInquiries(true);
-    fetchAdminAlerts(false);
+    inboxFetch('iq',true);
+    inboxFetch('alert',true);
   }
   function stopEdit(){
     setTimeout(function(){ try { paintLast(); } catch (e) {} }, 60);
