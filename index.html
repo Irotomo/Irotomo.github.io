@@ -7216,6 +7216,15 @@ document.getElementById('mobile-top').addEventListener('click',function(){
 #iq-form .iq-consent input{accent-color:var(--navy)}
 #iq-form .iq-actions button:enabled:hover{filter:brightness(.96)}
 #iq-form #iq-result:empty{display:none}
+#iq-form a{color:var(--navy);text-underline-offset:3px}
+#iq-form .ko{word-break:keep-all;overflow-wrap:anywhere}
+@media(max-width:360px),(max-height:620px){
+  #iq-dialog{max-height:calc(100dvh - 24px);padding:13px}
+  #iq-form{gap:8px}
+  #iq-form h3{font-size:18px}
+  #iq-form textarea{height:76px;min-height:60px}
+  #iq-form .iq-consent{padding:7px;font-size:12px}
+}
 @media(max-width:960px){
   #iro-bot-tip{display:none!important}
   #iro-bot-btn{left:16px;right:auto}
