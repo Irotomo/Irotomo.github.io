@@ -5417,6 +5417,16 @@ window.IROLANG = (function(){
       .then(function(r){ return r.json(); })
       .then(function(d){
         if (!d || !d.ok) throw new Error((d && d.error) || 'fail');
+        /* Do not include names, email, referrer, visitor IDs or dates.
+           The legacy click report matches '신청', so outcome keys must not contain it. */
+        try {
+          if (!document.body.classList.contains('admin-on')) {
+            fetch(API, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
+              credentials:'omit', referrerPolicy:'no-referrer', keepalive:true,
+              body:JSON.stringify({action:'hit', page:'signup', ev:d.waitlisted?'대기 접수 성공':'일반 접수 성공'})
+            }).catch(function(){});
+          }
+        } catch (_) {}
         var summary=document.getElementById('done-summary');
         summary.textContent=receipt.date+' · '+((DRINK_LABEL[receipt.drink]||{})[document.body.dataset.lang==='ko'?'ko':'ja']||receipt.drink)+' · '+receipt.email;
         document.getElementById('next-meeting').hidden=true;

@@ -363,7 +363,7 @@
     openDim($a('adm-signups')); loadSignups();
   });
   on('sg-reload', 'click', loadSignups);
-  on('ops-reload', 'click', function(){ loadDashboard(true); });
+  on('ops-reload', 'click', loadSignups);
   on('sg-q', 'input', function(){ SG.q = this.value.trim().toLowerCase(); paintSg(); });
   document.querySelectorAll('#sg-filter button').forEach(function(b){
     b.addEventListener('click', function(){
@@ -747,6 +747,67 @@
     if(+x.seat_saved===1) return ['배정 저장됨','saved'];
     return ['좌석 미배정',''];
   }
+  /* 회차 바로가기: 기존 필터를 공유하고 서버 상태는 변경하지 않습니다. */
+  function opsLinks(day) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return '';
+    var rows=(SG.rows||[]).filter(function(r){return r.date===day;});
+    var active=rows.filter(function(r){return +r.waitlisted!==1;});
+    var unpaid=active.filter(function(r){return ckPay(r)[0]==='unpaid';}).length;
+    var onsite=active.filter(ckOnsite).length;
+    var done=active.filter(function(r){return +r.attended===1;}).length;
+    function btn(action, label, n, disabled) {
+      return '<button type="button" data-ops-go="'+action+'"'+(disabled?' disabled':'')
+        +' style="background:'+(disabled?'#f2f3f4':'#f1f7f6')+';color:'+(disabled?'#767d80':'#164b46')
+        +';font:inherit;font-size:13px;font-weight:600;border:1px solid #cadeda;border-radius:11px;min-width:0;min-height:44px;cursor:'+(disabled?'default':'pointer')+';padding:8px 5px;line-height:1.45;word-break:keep-all">'
+        +label+(n==null?'':' <b>'+n+'</b>')+'</button>';
+    }
+    return '<div data-ops-round="'+day+'" role="group" aria-label="'+day+' 회차 바로가기" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:14px">'
+      +btn('unpaid','미입금',unpaid,!unpaid)+btn('onsite','현장 예정',onsite,!onsite)
+      +btn('list','신청 · 음료',null,!rows.length)+btn('seat','자리 배정',null,!active.length)
+      +'<div style="grid-column:1/-1;display:grid">'+btn('all','체크인 (스태프 포함)',done+' / '+active.length,!active.length)+'</div></div>'
+      +'<p style="font-size:12px;color:#475864;line-height:1.55;margin:9px 0 0">'+(rows.length?'명단 기준 · 현장 예정은 수납 완료가 아닙니다.':'명단이 없습니다. 필요한 경우 신청 내역을 새로고침하세요.')+'</p>';
+  }
+  on('ops-next','click',function(e){
+    var btn=e.target.closest('button[data-ops-go]');
+    if (!btn || btn.disabled) return;
+    var day=btn.closest('[data-ops-round]').dataset.opsRound, key=btn.dataset.opsGo;
+    if (!(SG.rows||[]).some(function(r){return r.date===day && (key==='list'||+r.waitlisted!==1);})) {
+      alert('해당 회차의 명단을 새로고침해 주세요.'); return;
+    }
+    if (key==='list'||key==='seat') {
+      var seat=key==='seat', pane=document.querySelector('#sg-tabs button[data-t="'+key+'"]');
+      if (!pane) return;
+      if (seat && SEAT.result && !confirm('다른 날짜로 이동하면 저장하지 않은 자리 배정이 사라질 수 있습니다. 이동할까요?')) return;
+      if (seat) seatFillDates(); else sgFillDays();
+      var sel=$a(seat?'seat-date':'sg-day'), prev=sel.value;
+      sel.value=day;
+      if(sel.value!==day){sel.value=prev; return;}
+      if (!seat) { SG.q=''; $a('sg-q').value=''; }
+      if (seat && prev!==day) {
+        SEAT.result=null;
+        var body=$a('seat-body');
+        if(body) body.textContent='저장된 자리배정을 불러오는 중…';
+      }
+      pane.click();
+      if (!seat) sel.dispatchEvent(new Event('change',{bubbles:true}));
+      else if(prev!==day) seatManualSum();
+      sel.focus(); return;
+    }
+    if (['all','onsite','unpaid'].indexOf(key)<0) return;
+    ckBuild(); ckFillDates();
+    $a('ck-date').value=day;
+    if ($a('ck-date').value!==day) return;
+    $a('ck-q').value='';
+    $a('ck-f').querySelector('button[data-f="'+key+'"]').click();
+    ckOpen();
+    $a('ck-list').scrollTop=0;
+  });
+  function opsOutcomes(d) {
+    var items = (d.event || []).filter(function(x){ return /^(일반|대기) 접수 성공$/.test(x.k); });
+    var count = function(label){var row=items.find(function(x){return x.k===label;});return row ? +row.n : '–';};
+    return '<div class="st-sec"><h4>접수 성공 응답 · 전체 경로</h4><p>일반 <b>'+count('일반 접수 성공')+'</b> · 대기 <b>'+count('대기 접수 성공')+'</b></p>'+
+      '<p style="font-size:.8rem;color:var(--muted)">계측 시작 이후의 브라우저 응답 기준입니다. 누락·중복 가능성이 있어 실제 인원은 신청 내역에서 확인하세요. – 는 기록 없음입니다.</p></div>';
+  }
   function paintDashboard(){
     var nextBox=$a('ops-next'), avgBox=$a('ops-avg'), histBox=$a('ops-history');
     if(!nextBox || !avgBox || !histBox) return;
@@ -792,7 +853,7 @@
         +'<div class="ops-kpi"><span>재참가</span><b>'+x.repeat_count+'명'+(repPct!==null?' · '+repPct+'%':'')+'</b></div>'
         +'</div><div class="ops-balance"><i class="ja" style="width:'+jaPct+'%"></i><i class="ko" style="width:'+koPct+'%"></i></div>'
         +(drinks.length?'<div class="ops-drinks">음료 · '+drinks.join(' · ')+'</div>':'')
-        +'</article>';
+        +opsLinks(x.date)+'</article>';
     }).join('');
 
     var recent=d.recent||[], marked=recent.filter(function(x){return (+x.attended||0)>0;});
@@ -4105,8 +4166,8 @@
     var rows = (d.convert || []).filter(function(x){ return x.v >= 1; }).slice(0, 8);
     if (!rows.length) return '';
     var maxR = rows.reduce(function(m, x){ return Math.max(m, x.r); }, 0) || 1;
-    return '<div class="st-sec"><h4>유입 경로별 신청 전환</h4><table class="st-tbl">' +
-      '<tr><th>경로</th><th class="num">방문</th><th class="num">신청 클릭</th><th class="rate">전환율</th></tr>' +
+    return '<div class="st-sec"><h4>유입 경로별 신청 관련 클릭</h4><table class="st-tbl">' +
+      '<tr><th>경로</th><th class="num">방문</th><th class="num">신청 클릭</th><th class="rate">클릭/방문</th></tr>' +
       rows.map(function(x){
         return '<tr' + (x.v < 5 ? ' class="dim"' : '') + '><td>' + esc2(x.k) + '</td>' +
           '<td class="num">' + x.v + '</td><td class="num">' + x.c + '</td>' +
@@ -4114,7 +4175,7 @@
           '<strong>' + x.r + '%</strong></span></td></tr>';
       }).join('') +
       '</table><p style="font-size:.76rem;color:var(--muted);margin-top:9px">' +
-      '연한 줄은 방문이 5회 미만이라 비율을 믿기 어려운 경로입니다.</p></div>';
+      '버튼 클릭 기준으로 접수 완료와 다르며 100%를 넘을 수 있습니다. 연한 줄은 방문이 5회 미만이라 비율을 믿기 어려운 경로입니다.</p></div>';
   }
 
   function insight(d){
@@ -4124,7 +4185,7 @@
     out.push('최근 <b>' + d.days + '일</b> 동안 <b>' + d.visitors + '명</b>이 <b>' + d.total + '회</b> 방문했고, 하루 평균 <b>' + avg + '회</b>입니다.');
     if (d.visitors) out.push('이 가운데 <b>' + d.returning + '명</b>이 이틀 이상 다시 찾았습니다(재방문율 <b>' + Math.round(d.returning / d.visitors * 100) + '%</b>).');
     var best = (d.convert || []).filter(function(x){ return x.v >= 5; }).sort(function(a, b2){ return b2.r - a.r; })[0];
-    if (best) out.push('전환이 가장 좋은 경로는 <b>' + best.k + '</b>로, 방문 ' + best.v + '회 중 ' + best.c + '회가 신청으로 이어졌습니다(<b>' + best.r + '%</b>).');
+    if (best) out.push('방문당 신청 관련 클릭이 가장 많은 경로는 <b>' + best.k + '</b>로, 방문 ' + best.v + '회 중 ' + best.c + '회의 클릭이 기록됐습니다(<b>' + best.r + '%</b>).');
     if (d.lang.length) {
       var ja = (d.lang.filter(function(x){ return x.k === '일본어'; })[0] || {n:0}).n;
       out.push('일본어 화면 비중은 <b>' + Math.round(ja / d.total * 100) + '%</b>입니다.');
@@ -4164,14 +4225,14 @@
         '<div class="st-xlab"><span>' + daily[0].k + '</span><span>' + daily[daily.length-1].k + '</span></div>' +
         '<div class="st-legend"><span><em style="background:#C9CEDE"></em>방문</span>' +
         '<span><em style="background:var(--navy)"></em>순 방문자</span></div></div>' : '') +
-      convTable(d) +
+      opsOutcomes(d) + convTable(d) +
       '<div class="st-sec st-grid">' +
         '<div><h4>언어</h4>' + barRows(d.lang, d.total) + '</div>' +
         '<div><h4>지역(시간대 기준)</h4>' + barRows(d.region, d.total) + '</div>' +
         '<div><h4>유입 경로</h4>' + barRows(d.ref, d.total) + '</div>' +
         '<div><h4>기기</h4>' + barRows(d.device, d.total) + '</div>' +
         '<div><h4>페이지</h4>' + barRows(d.page, d.total) + '</div>' +
-        '<div><h4>버튼 클릭</h4>' + barRows((d.event || []).filter(function(x){ return !/^도우미/.test(x.k); }), 0) + '</div>' +
+        '<div><h4>버튼 클릭</h4>' + barRows((d.event || []).filter(function(x){ return !/^도우미|^(일반|대기) 접수 성공$/.test(x.k); }), 0) + '</div>' +
         /* 자동 답변 도우미 — 열기 · 직접 입력 · 고른 주제 · 답 없음 (2026-10-10) */
         '<div><h4>도우미 (열기 · 고른 질문)</h4>' + barRows((d.event || []).filter(function(x){ return /^도우미/.test(x.k); })
           .map(function(x){ return { k: x.k.replace(/^도우미:?\s*/, '') || x.k, n: x.n }; }), 0) + '</div>' +
@@ -4202,13 +4263,13 @@
       '',
       '기간: 최근 ' + d.days + '일',
       '총 방문 ' + d.total + '회 / 순 방문자 ' + d.visitors + '명 / 처음 온 사람 ' + d.newVisitors + '명 / 이틀 이상 재방문 ' + d.returning + '명',
-      '유입 경로별 (경로: 방문수, 신청클릭수, 전환율%): ' + (d.convert || []).map(function(x){ return x.k + ' ' + x.v + '/' + x.c + '/' + x.r + '%'; }).join(', '),
+      '유입 경로별 (경로: 방문수, 신청 관련 클릭, 클릭/방문%): ' + (d.convert || []).map(function(x){ return x.k + ' ' + x.v + '/' + x.c + '/' + x.r + '%'; }).join(', '),
       fmt('언어', d.lang),
       fmt('지역(브라우저 시간대 기준)', d.region),
       fmt('유입 경로', d.ref),
       fmt('기기', d.device),
       fmt('페이지', d.page),
-      fmt('버튼 클릭', d.event),
+      fmt('버튼 클릭 및 접수 응답', d.event),
       '일별 (날짜 방문수/순방문자): ' + (d.daily || []).map(function(x){ return x.k + ' ' + x.n + '/' + (x.u || 0); }).join(', '),
       '요일별(일~토): ' + (d.dow || []).join(', '),
       '시간대별(0~23시): ' + (d.hour || []).join(', '),
