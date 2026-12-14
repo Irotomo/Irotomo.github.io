@@ -1,14 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <rect x="2" y="2" width="60" height="60" rx="19" fill="#EAF5EF"/>
-  <path d="M32 12v7" stroke="#286855" stroke-width="3.2" stroke-linecap="round"/>
-  <circle cx="32" cy="11" r="4" fill="#F4C46B" stroke="#214D40" stroke-width="2"/>
-  <rect x="9" y="29" width="7" height="13" rx="3.5" fill="#B6DCCC" stroke="#285748" stroke-width="2"/>
-  <rect x="48" y="29" width="7" height="13" rx="3.5" fill="#B6DCCC" stroke="#285748" stroke-width="2"/>
-  <rect x="14" y="19" width="36" height="31" rx="11" fill="#FCFFFE" stroke="#285748" stroke-width="2.5"/>
-  <rect x="19" y="25" width="26" height="18" rx="6" fill="#173A35"/>
-  <rect x="24" y="30" width="3.4" height="5.6" rx="1.7" fill="#C6EFDB"/>
-  <rect x="36.6" y="30" width="3.4" height="5.6" rx="1.7" fill="#C6EFDB"/>
-  <path d="M30 37c1.2 1.2 2.8 1.2 4 0" stroke="#C6EFDB" stroke-width="1.7" stroke-linecap="round"/>
-  <path d="M26 48v4h12v-4" fill="#4F9078"/>
-  <path d="M22 54h20" stroke="#285748" stroke-width="3.1" stroke-linecap="round"/>
+  <rect x="2" y="2" width="60" height="60" rx="19" fill="#F7F7F4"/>
+  <path d="M32 12v7" stroke="#242D50" stroke-width="3.2" stroke-linecap="round"/>
+  <circle cx="32" cy="11" r="4" fill="#DFA53A" stroke="#141B2E" stroke-width="2"/>
+  <rect x="9" y="29" width="7" height="13" rx="3.5" fill="#F4E1B8" stroke="#242D50" stroke-width="2"/>
+  <rect x="48" y="29" width="7" height="13" rx="3.5" fill="#F4E1B8" stroke="#242D50" stroke-width="2"/>
+  <rect x="14" y="19" width="36" height="31" rx="11" fill="#FFFFFF" stroke="#242D50" stroke-width="2.5"/>
+  <rect x="19" y="25" width="26" height="18" rx="6" fill="#141B2E"/>
+  <rect x="24" y="30" width="3.4" height="5.6" rx="1.7" fill="#F4E1B8"/>
+  <rect x="36.6" y="30" width="3.4" height="5.6" rx="1.7" fill="#F4E1B8"/>
+  <path d="M30 37c1.2 1.2 2.8 1.2 4 0" stroke="#F4E1B8" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M26 48v4h12v-4" fill="#DFA53A"/>
+  <path d="M22 54h20" stroke="#242D50" stroke-width="3.1" stroke-linecap="round"/>
 </svg>
