@@ -93,7 +93,7 @@
   };
   var inboxLabel = {black_watch:'주의 인물과 이메일 일치',black_deny:'참가 거부 필요 · 이메일 일치',name_match:'동명이인 확인 필요',waitlist_open:'대기 접수 시작',signup_mail_failed:'신청 관련 메일 오류'};
   var inboxCurrent='', inboxFull=false, inboxSelected='', inboxOnly=false;
-  var inbox = null;
+  var inbox = null, inboxRail=null;
   function inboxEl(tag, cls, txt) {
     var x=document.createElement(tag);
     if(cls) x.className=cls;
@@ -113,6 +113,7 @@
     return kind==='alert' ? ('모임 날짜: '+String(x.event_date||'미정')) : String(x.message||'');
   }
   function inboxControls() {
+    if(inboxRail){inboxRail.hidden=!inboxCurrent;var bar=$a('admin-bar');if(bar)bar.classList.toggle('iro-inbox-expanded',!!inboxCurrent);}
     Object.keys(inboxKinds).forEach(function(k) {
       var b=inboxKinds[k].button;if(b){b.setAttribute('aria-controls','iro-admin-inbox');b.setAttribute('aria-expanded',String(inboxCurrent===k));}
     });
@@ -121,16 +122,17 @@
     if(!inboxCurrent) return;
     var s=inboxKinds[inboxCurrent];s.seq++;s.rows=[];
     inboxCurrent='';inboxFull=false;inboxSelected='';
-    inbox.hidden=true;inbox.replaceChildren();inboxControls();
+    if(inboxPopup&&inboxPopup.open)inboxPopup.close();
+    inbox.hidden=true;inbox.replaceChildren();inboxControls();fitBar();
     if(s.button)s.button.focus({preventScroll:true});
   }
   function inboxHeading(kind) {
     var s=inboxKinds[kind], header=inboxEl('header','iro-inbox-head'), section=inboxEl('div','iro-inbox-title'), actions=inboxEl('div','iro-inbox-buttons');
     var h=inboxEl('h2','',s.label);h.id='iro-inbox-title';section.appendChild(h);
     section.appendChild(inboxEl('p','',inboxFull?'전체 목록 · 최신순':(kind==='iq'?'최근 접수 5건 · 일반 방문자에게 보이지 않아요.':'최근 주요 알림 5건')));
-    actions.appendChild(inboxButton(inboxFull?'간단히':'전체 보기',function(){inboxFull=!inboxFull;inboxSelected='';inboxRender(kind);}));
+    
     actions.appendChild(inboxButton('새로고침',function(){inboxFetch(kind,false);}));
-    actions.appendChild(inboxButton('접기',inboxClose));
+
     header.append(section,actions);
     if(kind==='alert'&&inboxFull){
       var l=inboxEl('label','iro-inbox-filter'),c=document.createElement('input');
@@ -140,16 +142,92 @@
     }
     return header;
   }
-  function inboxShowDetail(kind,itemKey,moveFocus){
-    inboxFull=true;inboxSelected=itemKey;inboxRender(kind);
-    var node=inbox.querySelector('.iro-inbox-bubble.is-selected');
-    if(node){
-      var stream=node.parentElement;
-      stream.scrollTop=Math.max(0,node.offsetTop-stream.offsetTop-8);
-      if(moveFocus){
-        node.focus({preventScroll:true});
-        if(window.matchMedia('(max-width: 700px)').matches)node.scrollIntoView({block:'nearest'});
+  var inboxPopup=null, popupTitle=null, popupBody=null, popupAnchor=null, popupDrag=null, popupGrip=null;
+  function popupViewport(){return {w:window.innerWidth,h:window.innerHeight};}
+  function popupClamp(n,min,max){return Math.min(Math.max(n,min),Math.max(min,max));}
+  function popupMobile(){return window.matchMedia('(max-width: 700px)').matches;}
+  function popupStorage(){return 'iro-inbox-window-v1-'+(popupMobile()?'mobile':'desktop');}
+  function popupRect() {
+    var v=popupViewport(), w=Math.min(popupMobile()?v.w-16:760,v.w-16), h=Math.min(popupMobile()?v.h*.72:620,v.h-16);
+    return {x:Math.round((v.w-w)/2),y:Math.round(popupMobile()?v.h-h-8:(v.h-h)/2),w:w,h:h};
+  }
+  function popupApply(r,save) {
+    var v=popupViewport(),w=popupClamp(r.w,Math.min(290,v.w-16),v.w-16),h=popupClamp(r.h,Math.min(245,v.h-16),v.h-16);
+    var x=popupClamp(r.x,8,v.w-w-8),y=popupClamp(r.y,8,v.h-h-8);
+    inboxPopup.style.left=x+'px';inboxPopup.style.top=y+'px';inboxPopup.style.width=w+'px';inboxPopup.style.height=h+'px';
+    if(save)try{localStorage.setItem(popupStorage(),JSON.stringify({x:x,y:y,w:w,h:h}));}catch(_){}
+  }
+  function popupSaved(){
+    try{var p=JSON.parse(localStorage.getItem(popupStorage())||'null');if(p&&['x','y','w','h'].every(function(k){return Number.isFinite(p[k]);}))return p;}catch(_){}
+    return popupRect();
+  }
+  function popupCurrent(){var x=inboxPopup.getBoundingClientRect();return{x:x.x,y:x.y,w:x.width,h:x.height};}
+  function popupPointer(el,resize) {
+    el.addEventListener('pointerdown',function(e){
+      if(e.button!==0 || e.target.closest('button'))return;
+      e.preventDefault();el.setPointerCapture(e.pointerId);
+      var start=popupCurrent(),sx=e.clientX,sy=e.clientY,id=e.pointerId;
+      function move(ev){if(ev.pointerId!==id)return;
+        var dx=ev.clientX-sx,dy=ev.clientY-sy;
+        popupApply(resize?{x:start.x,y:start.y,w:start.w+dx,h:start.h+dy}:{x:start.x+dx,y:start.y+dy,w:start.w,h:start.h},false);
       }
+      function end(ev){if(ev.pointerId!==id)return;
+        popupApply(popupCurrent(),true);el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',end);el.removeEventListener('pointercancel',end);el.removeEventListener('lostpointercapture',end);
+      }
+      el.addEventListener('pointermove',move);el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);el.addEventListener('lostpointercapture',end);
+    });
+  }
+  function ensureInboxPopup(){
+    if(inboxPopup)return;
+    inboxPopup=inboxEl('dialog','iro-chat-window');inboxPopup.setAttribute('aria-labelledby','iro-chat-title');
+    popupDrag=inboxEl('header','iro-chat-drag');popupTitle=inboxEl('h2','','상세');popupTitle.id='iro-chat-title';
+    var close=inboxButton('닫기',function(){inboxPopup.close();},'iro-chat-close');
+    popupDrag.append(popupTitle,close);
+    var adj=inboxEl('div','iro-chat-adjust');adj.setAttribute('aria-label','상세 창 크기와 위치 조정');
+    function size(delta){var r=popupCurrent(),v=popupViewport();popupApply({x:r.x,y:r.y,w:r.w+(popupMobile()?0:delta),h:r.h+delta},true);}
+    function place(up){var r=popupCurrent(),v=popupViewport();r.y=up?8:v.h-r.h-8;popupApply(r,true);}
+    adj.append(inboxButton('크게',function(){size(75);}),inboxButton('작게',function(){size(-75);}),inboxButton('위로',function(){place(true);}),inboxButton('아래로',function(){place(false);}),inboxButton('초기 위치',function(){popupApply(popupRect(),true);}));
+    popupBody=inboxEl('section','iro-chat-body');
+    popupGrip=inboxEl('div','iro-chat-grip','◢');popupGrip.setAttribute('aria-hidden','true');
+    inboxPopup.append(popupDrag,adj,popupBody,popupGrip);
+    inboxPopup.addEventListener('close',function(){
+      inboxFull=false;inboxSelected='';popupBody.replaceChildren();
+      if(inboxCurrent)inboxSummary(inboxCurrent);
+      if(popupAnchor&&popupAnchor.isConnected)popupAnchor.focus({preventScroll:true});
+      else if(inboxCurrent&&inboxKinds[inboxCurrent].button)inboxKinds[inboxCurrent].button.focus({preventScroll:true});
+      popupAnchor=null;
+    });
+    document.body.appendChild(inboxPopup);popupPointer(popupDrag,false);popupPointer(popupGrip,true);
+    window.addEventListener('resize',function(){if(inboxPopup.open)popupApply(popupCurrent(),false);});
+  }
+  function inboxSummary(kind){
+    if(inboxCurrent!==kind)return;
+    var s=inboxKinds[kind], h=inboxEl('div','iro-inbox-head'), title=inboxEl('h2','',s.label+' · 최근');
+    title.id='iro-inbox-title';
+    var actions=inboxEl('div','iro-inbox-buttons');
+    actions.append(inboxButton('전체 보기',function(){inboxShowDetail(kind,'',true);}),inboxButton('접기',inboxClose));
+    h.append(title,actions);inbox.replaceChildren(h);
+    if(s.loading||s.err||!s.rows.length){inbox.appendChild(inboxEl('p','iro-inbox-status',s.loading?'불러오는 중…':s.err?'내역을 불러오지 못했어요.':'새로 표시할 내역이 없어요.'));if(s.err)inbox.appendChild(inboxButton('다시 불러오기',function(){inboxFetch(kind,false);}));return;}
+    var list=inboxEl('ul','iro-inbox-list'), choice=s.rows.slice(0,5);
+    choice.forEach(function(x){
+      var li=inboxEl('li','iro-inbox-row'+(x.read_at?'':' is-new')),meta=inboxEl('div');
+      meta.append(inboxEl('strong','',(x.read_at?'':'● ')+inboxTitle(kind,x)),inboxEl('p','iro-inbox-snippet',inboxText(kind,x).replace(/\s+/g,' ').trim()),inboxEl('time','',inboxDate(x.created_at)));
+      var k=x[s.key];li.ondblclick=function(e){if(!e.target.closest('button'))inboxShowDetail(kind,k,true);};
+      var b=inboxButton('상세',function(){inboxShowDetail(kind,k,true);},'iro-inbox-detail');b.setAttribute('aria-label',inboxTitle(kind,x)+' 상세');
+      li.append(meta,b);list.appendChild(li);
+    });
+    inbox.appendChild(list);
+  }
+  function inboxShowDetail(kind,itemKey,moveFocus){
+    if(inboxCurrent!==kind)return;
+    ensureInboxPopup();
+    if(!inboxPopup.open){popupAnchor=document.activeElement;inboxPopup.showModal();popupApply(popupSaved(),false);}
+    popupTitle.textContent=inboxKinds[kind].label+' 상세';
+    inboxFull=true;inboxSelected=itemKey;inboxRender(kind);
+    var node=popupBody.querySelector('.iro-inbox-bubble.is-selected');
+    if(node){
+      node.scrollIntoView({block:'nearest',inline:'nearest'});
+      if(moveFocus)node.focus({preventScroll:true});
     }
   }
   function inboxRead(kind,x,btn) {
@@ -162,9 +240,12 @@
   function inboxRender(kind) {
     if(inboxCurrent!==kind) return;
     var s=inboxKinds[kind];
-    inbox.replaceChildren(inboxHeading(kind));
-    if(s.err){inbox.appendChild(inboxEl('p','iro-inbox-status','내역을 불러오지 못했어요. 새로고침해 주세요.'));return;}
-    if(!s.rows.length){inbox.appendChild(inboxEl('p','iro-inbox-status',kind==='iq'?'접수된 문의가 없어요.':'표시할 알림이 없어요.'));return;}
+    inboxSummary(kind);
+    fitBar();
+    if(!inboxFull||!inboxPopup||!inboxPopup.open)return;
+    popupBody.replaceChildren(inboxHeading(kind));
+    if(s.err){popupBody.appendChild(inboxEl('p','iro-inbox-status','내역을 불러오지 못했어요. 새로고침해 주세요.'));return;}
+    if(!s.rows.length){popupBody.appendChild(inboxEl('p','iro-inbox-status',kind==='iq'?'접수된 문의가 없어요.':'표시할 알림이 없어요.'));return;}
     var grid=inboxEl('div',inboxFull?'iro-inbox-grid is-full':'iro-inbox-grid');
     var list=inboxEl('ul','iro-inbox-list');list.setAttribute('aria-label',s.label+' 목록');
     var rows=s.rows.slice(0,inboxFull?s.rows.length:5);
@@ -195,27 +276,27 @@
       });
       grid.appendChild(stream);
     }
-    inbox.appendChild(grid);
+    popupBody.appendChild(grid);
     if(inboxFull&&kind==='iq'&&(s.offset||s.more)){
       var pager=inboxEl('div','iro-inbox-buttons iro-inbox-pager');
       var prev=inboxButton('이전',function(){s.offset=Math.max(0,s.offset-20);inboxSelected='';inboxFetch(kind,false);});
       var next=inboxButton('다음',function(){s.offset+=20;inboxSelected='';inboxFetch(kind,false);});
-      prev.disabled=!s.offset;next.disabled=!s.more;pager.append(prev,next);inbox.appendChild(pager);
+      prev.disabled=!s.offset;next.disabled=!s.more;pager.append(prev,next);popupBody.appendChild(pager);
     }
   }
   function inboxFetch(kind,countOnly) {
     var s=inboxKinds[kind];if(!s.button||!ADMIN.token)return;
     var seq=++s.seq, origToken=ADMIN.token;
-    if(!countOnly&&inboxCurrent===kind){inbox.replaceChildren(inboxHeading(kind),inboxEl('p','iro-inbox-status','불러오는 중…'));}
+    if(!countOnly&&inboxCurrent===kind){s.loading=true;inboxSummary(kind);fitBar();}
     apiPost({action:s.endpoint,token:origToken,countOnly:!!countOnly,offset:s.offset,unreadOnly:kind==='alert'&&inboxFull&&inboxOnly})
       .then(function(d){
         if(seq!==s.seq||ADMIN.token!==origToken)return;
         if(!d||!d.ok)throw Error('list');
         var n=Number(d.unread)||0;s.button.textContent=s.label+(n>0?' ('+(n>99?'99+':n)+')':'');
         if(countOnly||inboxCurrent!==kind)return;
-        s.err=false;s.more=!!d.more;s.rows=Array.isArray(d.rows)?d.rows:[];inboxRender(kind);
+        s.loading=false;s.err=false;s.more=!!d.more;s.rows=Array.isArray(d.rows)?d.rows:[];inboxRender(kind);
       }).catch(function(){
-        if(!countOnly&&seq===s.seq&&inboxCurrent===kind){s.err=true;inboxRender(kind);}
+        if(!countOnly&&seq===s.seq&&inboxCurrent===kind){s.loading=false;s.err=true;inboxRender(kind);}
       });
   }
   function inboxToggle(kind) {
@@ -225,15 +306,14 @@
     inboxCurrent=kind;inboxFull=false;inboxSelected='';inboxOnly=false;
     inboxKinds[kind].offset=0;inboxKinds[kind].err=false;
     inbox.hidden=false;inboxControls();inboxFetch(kind,false);
-    var bar=$a('admin-bar'),pub=$a('nav');
-    inbox.style.scrollMarginTop=((bar?bar.offsetHeight:0)+(pub?pub.offsetHeight:0)+12)+'px';
-    inbox.scrollIntoView({block:'start'});
+    inbox.style.setProperty('--iro-anchor-x',Math.round(Math.max(8,inboxKinds[kind].button.getBoundingClientRect().left))+'px');
+    fitBar();
   }
   if(inboxKinds.iq.button&&inboxKinds.alert.button){
     inbox=inboxEl('section','iro-inbox');inbox.id='iro-admin-inbox';inbox.hidden=true;
     inbox.setAttribute('aria-labelledby','iro-inbox-title');
     var publicNav=$a('nav'), publicMain=$a('top');
-    if(publicNav)publicNav.after(inbox);else if(publicMain)publicMain.before(inbox);else document.body.appendChild(inbox);
+    var fixedBar=$a('admin-bar');if(fixedBar){inboxRail=inboxEl('div','iro-inbox-rail');inboxRail.hidden=true;inboxRail.appendChild(inbox);fixedBar.appendChild(inboxRail);}else if(publicNav)publicNav.after(inbox);else if(publicMain)publicMain.before(inbox);
     inbox.addEventListener('keydown',function(e){if(e.key==='Escape'){e.stopPropagation();inboxClose();}});
     Object.keys(inboxKinds).forEach(function(k){inboxKinds[k].button.onclick=function(){inboxToggle(k);};});
     inboxControls();
