@@ -4580,6 +4580,23 @@ h2 .nb{display:inline-block}
 </div>
 
 
+<div class="adm-dim" id="iq-box"><section class="adm-card" role="dialog" aria-modal="true" aria-label="비공개 문의" style="max-width:580px">
+<h3>비공개 문의 · 최근 30일</h3><p>확인 처리는 메일을 보내지 않습니다.</p>
+<button type="button" id="iq-refresh">새로고침</button>
+<ul id="iq-rows" style="max-height:48vh;overflow:auto;overflow-wrap:anywhere;display:grid;gap:16px"></ul>
+<button type="button" id="iq-prev" disabled>이전</button><button type="button" id="iq-next" disabled>다음</button>
+<button type="button" data-adm-close>닫기</button></section></div>
+<div class="adm-dim" id="adm-alerts">
+ <section class="adm-card" role="dialog" aria-modal="true" aria-labelledby="adm-alerts-title" style="max-width:580px">
+  <h3 id="adm-alerts-title">관리자 알림함</h3>
+  <p>최근 90일, 최신 100건. 신청 내역에서 해당 회차를 확인할 수 있습니다.</p>
+  <label><input id="adm-alerts-unread" type="checkbox"> 미확인만</label>
+  <button id="adm-alerts-refresh" type="button">새로고침</button>
+  <p id="adm-alerts-status" role="status"></p>
+  <ul id="adm-alerts-rows" aria-live="polite" style="display:grid;gap:12px;padding-left:20px;max-height:48vh;overflow:auto"></ul>
+  <button type="button" data-adm-close>닫기</button>
+ </section>
+</div>
 <div class="adm-dim" id="adm-stats">
   <div class="adm-card stats-card">
     <div class="stats-head">
@@ -4601,6 +4618,8 @@ h2 .nb{display:inline-block}
   <span class="d" id="adm-state">고친 곳 없음</span>
   <span class="sp">
     <button type="button" id="adm-stats-open">통계</button>
+    <button type="button" id="iq-open">비공개 문의</button>
+    <button type="button" id="adm-alerts-open">알림함</button>
     <button type="button" id="adm-signups-open">신청자</button>
     <button type="button" id="adm-ck-open">체크인</button>
     <button type="button" id="adm-reset" disabled title="페이지에서 초기화할 문구를 먼저 눌러 주세요">선택 문구 초기화</button>
@@ -6477,6 +6496,7 @@ document.getElementById('mobile-top').addEventListener('click',function(){
   </div>
   <div class="ib-log" aria-live="polite"></div>
   <div class="ib-chips"></div>
+  <button type="button" id="iq-start"><span class="ko">해결되지 않았나요? 운영자에게 비공개 문의</span><span class="ja">解決しない場合は運営へ（非公開）</span></button>
   <form class="ib-form" autocomplete="off">
     <input type="text" maxlength="120" enterkeyhint="send" aria-label="질문 / ご質問">
     <button type="submit"><span class="ko">보내기</span><span class="ja">送信</span></button>
@@ -6893,6 +6913,56 @@ document.getElementById('mobile-top').addEventListener('click',function(){
   }
   if (mcta) new MutationObserver(lift).observe(mcta, { attributes:true, attributeFilter:['class', 'style'] });
   addEventListener('resize', lift); lift();
+})();
+</script>
+<style>
+#iq-dialog{margin:auto;width:min(92vw,410px);max-height:88dvh;padding:20px;border:0;border-radius:20px;background:#fffdf8;color:#141b2e;font:15px/1.55 system-ui;overflow:auto}
+#iq-dialog::backdrop{background:#141b2e99}
+#iq-dialog textarea,#iq-dialog input[type=email]{display:block;box-sizing:border-box;width:100%;background:white;color:#141b2e;border:1px solid #838796;border-radius:10px;font:16px system-ui;margin:5px 0 12px;padding:10px}
+#iq-dialog button,#iq-start{background:#141b2e;color:white;border:none;border-radius:12px;padding:11px 14px;font:bold 14px system-ui;cursor:pointer}
+#iq-dialog button[type=button],#iq-start{background:#f2ede5;color:#141b2e}
+#iq-start{margin:6px 12px;flex:none}
+#iq-dialog button:disabled{opacity:.55}
+</style>
+<dialog id="iq-dialog" aria-labelledby="iq-caption">
+<form id="iq-form" method="dialog" autocomplete="off">
+<h3 id="iq-caption"><span class="ko">운영자에게 비공개 문의</span><span class="ja">運営への非公開お問い合わせ</span></h3>
+<p><span class="ko">FAQ 대화는 전송되지 않아요. 답변이 필요하면 이메일을 남겨 주세요.</span><span class="ja">FAQの会話は送信されません。返信をご希望の方はメールアドレスをご記入ください。</span></p>
+<label><span class="ko">문의 내용 · 1,000자 이내</span><span class="ja">お問い合わせ内容（1,000字以内）</span><textarea id="iq-text" required maxlength="1000" rows="4"></textarea></label>
+<label><span class="ko">회신 이메일 (선택)</span><span class="ja">返信用メールアドレス（任意）</span><input id="iq-email" type="email" maxlength="254"></label>
+<input id="iq-trap" hidden tabindex="-1" autocomplete="off">
+<label><input type="checkbox" required id="iq-yes"> <span class="ko">이로토모 운영자가 문의 대응을 위해 내용과 입력한 이메일을 30일간 보관하는 데 동의합니다. 동의하지 않으면 접수할 수 없습니다.</span><span class="ja">いろとも運営がお問い合わせ対応のため内容と入力したメールアドレスを30日間保管することに同意します。同意がない場合は送信できません。</span></label>
+<p><a href="privacy.html" target="_blank" rel="noopener"><span class="ko">개인정보처리방침</span><span class="ja">プライバシーポリシー</span></a></p>
+<p role="status" id="iq-result"></p>
+<button type="button" id="iq-close"><span class="ko">닫기</span><span class="ja">閉じる</span></button>
+<button type="submit" id="iq-send"><span class="ko">운영자에게 보내기</span><span class="ja">運営に送信</span></button>
+</form></dialog>
+<script>
+(function(){
+ const el=id=>document.getElementById('iq-'+id),dlg=el('dialog'),form=el('form');
+ const say=(ko,ja)=>{el('result').textContent=document.body.dataset.lang==='ja'?ja:ko;};
+ el('start').onclick=()=>dlg.showModal();
+ el('close').onclick=()=>dlg.close();
+ dlg.onclose=()=>{if(!el('send').disabled){form.reset();say('','');}};
+ form.onsubmit=async e=>{
+   e.preventDefault();
+   const message=el('text').value.trim(),email=el('email').value.trim();
+   if(el('send').disabled)return;
+   if(!message)return say('내용을 입력해 주세요.','内容を入力してください。');
+   const lock=v=>['send','text','email','yes'].forEach(k=>el(k).disabled=v);
+   lock(true);say('전송 중…','送信中…');
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
+   try{
+     const r=await fetch('https://api.irotomo.com',{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',signal:controller.signal,
+       body:JSON.stringify({action:'inquiry_submit',message,email,website:el('trap').value,consent:el('yes').checked})});
+     const d=await r.json();
+     if(d.ok){form.reset();say('운영자에게 접수됐어요.','お問い合わせを受け付けました。');}
+     else if(d.error==='too_many')say('10분 후 다시 시도해 주세요.','10分後にもう一度お試しください。');
+     else if(d.error==='invalid')say('내용과 이메일 형식을 확인해 주세요.','内容とメールアドレスをご確認ください。');
+     else throw Error();
+   }catch(_){say('접수 여부를 확인하지 못했어요.','受付状況を確認できませんでした。');}
+   finally{clearTimeout(timer);lock(false);if(!dlg.open)form.reset();}
+ };
 })();
 </script>
 </body>

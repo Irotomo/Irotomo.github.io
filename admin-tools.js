@@ -86,6 +86,92 @@
   }
   window.addEventListener('resize', fitBar);
 
+  var iqOpen=$a('iq-open'),iqBox=$a('iq-box'),iqRows=$a('iq-rows'),iqSeq=0,iqOffset=0;
+  function loadInquiries(countOnly){
+    if(!iqOpen || !ADMIN.token) return;
+    var seq=++iqSeq;
+    if(!countOnly) iqRows.textContent='불러오는 중…';
+    apiPost({action:'inquiry_list',token:ADMIN.token,countOnly:countOnly,offset:iqOffset}).then(function(d){
+      if(seq!==iqSeq)return;
+      if(!d.ok)throw Error();
+      iqOpen.textContent='비공개 문의'+(d.unread?' ('+Number(d.unread)+')':'');
+      if(countOnly)return;
+      $a('iq-prev').disabled=!iqOffset;
+      $a('iq-next').disabled=!d.more;
+      iqRows.textContent=d.rows.length?'':'접수된 문의가 없습니다.';
+      iqRows.scrollTop=0;
+      d.rows.forEach(function(x){
+        var li=document.createElement('li'),msg=document.createElement('p'),btn=document.createElement('button');
+        li.textContent=new Date(Number(x.created_at)).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+' · '+(x.email||'회신 주소 없음');
+        msg.style.whiteSpace='pre-wrap'; msg.textContent=x.message;li.appendChild(msg);
+        btn.type='button';btn.disabled=!!x.read_at;btn.textContent=x.read_at?'확인 완료':'확인 처리';
+        btn.onclick=function(){
+          btn.disabled=true;
+          apiPost({action:'inquiry_read',token:ADMIN.token,id:x.id}).then(function(y){
+            if(!y.ok)throw Error();
+            if(seq===iqSeq)loadInquiries(false);
+          }).catch(function(){btn.disabled=false;btn.textContent='저장 실패 · 다시 시도';});
+        };
+        li.appendChild(btn);iqRows.appendChild(li);
+      });
+    }).catch(function(){if(seq===iqSeq){iqOpen.textContent='비공개 문의 · 재시도';iqRows.textContent='연결 실패. 새로고침해 주세요.';}});
+  }
+  if(iqOpen&&iqBox){
+    iqOpen.onclick=function(){iqOffset=0;openDim(iqBox);loadInquiries(false);};
+    $a('iq-prev').onclick=function(){iqOffset=Math.max(0,iqOffset-20);loadInquiries(false);};
+    $a('iq-next').onclick=function(){iqOffset+=20;loadInquiries(false);};
+    $a('iq-refresh').onclick=function(){iqOffset=0;loadInquiries(false);};
+    new MutationObserver(function(){if(!iqBox.classList.contains('on')){iqSeq++;iqRows.replaceChildren();}}).observe(iqBox,{attributes:true,attributeFilter:['class']});
+  }
+  var alertBtn = $a('adm-alerts-open');
+  var alertBox = $a('adm-alerts');
+  var alertOnly = $a('adm-alerts-unread');
+  var alertRows = $a('adm-alerts-rows');
+  var alertSeq = 0;
+  var alertLabels = {black_watch:'주의 인물과 이메일 일치',black_deny:'참가 거부 필요 · 이메일 일치',name_match:'동명이인 확인 필요',waitlist_open:'대기 접수 시작',signup_mail_failed:'신청 관련 메일 오류'};
+  function fetchAdminAlerts(list){
+    if (!ADMIN.token || !alertBtn) return;
+    var seq = list ? ++alertSeq : alertSeq;
+    if (list) { alertRows.textContent = '불러오는 중…'; $a('adm-alerts-status').textContent=''; }
+    apiPost({action:'admin_alerts',token:ADMIN.token,countOnly:!list,unreadOnly:list && alertOnly.checked})
+      .then(function(d){
+        if (seq !== alertSeq) return;
+        if (!d || !d.ok) throw new Error('unavailable');
+        var n=Number(d.unread)||0;
+        alertBtn.textContent=n>0 ? '알림함 ('+(n>99?'99+':n)+')' : '알림함';
+        if (!list) return;
+        alertRows.replaceChildren();
+        if (!(d.rows||[]).length) { alertRows.textContent='표시할 알림이 없습니다.'; return; }
+        d.rows.forEach(function(x){
+          var row=document.createElement('li'), head=document.createElement('strong');
+          head.textContent=(alertLabels[x.kind]||'운영 알림')+(x.read_at?'':' · 미확인');
+          row.appendChild(head);
+          var info=document.createElement('p');
+          var when=new Date(Number(x.created_at)).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'});
+          info.textContent='모임 '+x.event_date+' · 기록 '+when;
+          row.appendChild(info);
+          if (!x.read_at) {
+            var btn=document.createElement('button'); btn.type='button'; btn.textContent='확인 처리';
+            btn.addEventListener('click',function(){
+              btn.disabled=true;
+              apiPost({action:'admin_alert_read',token:ADMIN.token,key:x.alert_key}).then(function(y){
+                if (!y || !y.ok) throw new Error('unavailable'); fetchAdminAlerts(true);
+              }).catch(function(){btn.disabled=false;$a('adm-alerts-status').textContent='확인 상태를 저장하지 못했습니다. 다시 시도해 주세요.';});
+            });
+            row.appendChild(btn);
+          }
+          alertRows.appendChild(row);
+        });
+      }).catch(function(){
+        if (list && seq===alertSeq) alertRows.textContent='알림함에 연결하지 못했습니다. 다시 시도해 주세요.';
+      });
+  }
+  if (alertBtn && alertBox) {
+    alertBtn.addEventListener('click',function(){openDim(alertBox);fetchAdminAlerts(true);});
+    alertOnly.addEventListener('change',function(){fetchAdminAlerts(true);});
+    $a('adm-alerts-refresh').addEventListener('click',function(){fetchAdminAlerts(true);});
+  }
+
   function startEdit(){
     try { restoreLastTpl(); } catch (e) {}
     editing = true;
@@ -100,6 +186,8 @@
     if ($a('archive-refresh')) $a('archive-refresh').click();
     $a('adm-reset').disabled = true;
     fitBar(); count();
+    loadInquiries(true);
+    fetchAdminAlerts(false);
   }
   function stopEdit(){
     setTimeout(function(){ try { paintLast(); } catch (e) {} }, 60);
