@@ -3771,6 +3771,135 @@ body.admin-on #admin-bar #iro-admin-inbox{
  body.admin-on #admin-bar #iro-admin-inbox{width:min(340px,100%);margin-inline-start:clamp(0px,calc(var(--iro-anchor-x,8px) - 10px),max(0px,calc(100% - 340px)))}
  #admin-bar #iq-open,#admin-bar #adm-alerts-open{order:-1;padding-inline:10px}
 }
+/* Irotomo inbox: shared surfaces; outer dialog size and position belong to JS. */
+body.admin-on :is(#admin-bar #iro-admin-inbox,dialog.iro-chat-window){
+  --mail-ink:#172c42;--mail-sub:#526474;--mail-green:#12604d;--mail-line:#d3dfe0;
+  --mail-pad:clamp(10px,2vw,16px);
+  color:var(--mail-ink);background:#f2f6f6;border:1px solid #c3d4d4;
+  box-shadow:0 16px 42px -12px #0e283d52,0 2px 6px #10263a0d;
+  font:400 14px/1.5 var(--font,system-ui);letter-spacing:normal;text-align:left;
+  white-space:normal;overscroll-behavior:contain;
+}
+body.admin-on #admin-bar #iro-admin-inbox{
+  padding:0;border-radius:0 0 16px 16px;
+}
+body.admin-on dialog.iro-chat-window{border-radius:17px;container-type:inline-size}
+body.admin-on dialog.iro-chat-window::backdrop{background:#0e233960}
+body.admin-on :is(#admin-bar #iro-admin-inbox,dialog.iro-chat-window) button{
+  min-height:36px;min-width:44px;padding:6px 11px;cursor:pointer;
+  font:600 13px/1.35 var(--font,system-ui);letter-spacing:normal;
+  color:var(--mail-ink);background:#fff;border:1px solid #bfcecf;border-radius:9px;
+}
+body.admin-on :is(#admin-bar #iro-admin-inbox,dialog.iro-chat-window) button:disabled{opacity:.5;cursor:not-allowed}
+body.admin-on :is(#admin-bar #iro-admin-inbox,dialog.iro-chat-window) :focus-visible{
+  outline:3px solid #087698;outline-offset:2px;box-shadow:0 0 0 2px #fff;
+}
+body.admin-on #admin-bar #iro-admin-inbox .iro-inbox-head,
+body.admin-on dialog.iro-chat-window .iro-chat-drag{
+  background:#192f47;color:white;gap:6px;padding:9px var(--mail-pad);
+  border-bottom:2px solid #68bf9c;
+}
+body.admin-on #admin-bar #iro-admin-inbox .iro-inbox-head{position:sticky;top:0;z-index:1}
+body.admin-on #admin-bar #iro-admin-inbox .iro-inbox-head h2,
+body.admin-on dialog.iro-chat-window .iro-chat-drag h2{
+  font:700 16px/1.4 var(--font,system-ui);letter-spacing:-.02em;color:#fff;
+  margin:0;min-width:0;overflow-wrap:anywhere;
+}
+body.admin-on #admin-bar #iro-admin-inbox .iro-inbox-head button,
+body.admin-on dialog.iro-chat-window .iro-chat-close{
+  background:#ffffff0d;border-color:#ffffff57;color:#fff;padding-inline:9px;
+}
+body.admin-on #admin-bar #iro-admin-inbox .iro-inbox-head button:first-child{
+  background:#cff3e4;color:#124f41;border-color:transparent;
+}
+body.admin-on :is(#admin-bar #iro-admin-inbox,dialog.iro-chat-window) .iro-inbox-list{
+  min-width:0;grid-template-columns:minmax(0,1fr);gap:0;background:white;
+  overscroll-behavior:contain;scroll-padding-block:8px;
+}
+body.admin-on :is(#admin-bar #iro-admin-inbox,dialog.iro-chat-window) .iro-inbox-row{
+  min-width:0;gap:10px;padding:12px var(--mail-pad);border:none;
+  border-bottom:1px solid #e1e9ea;border-radius:0;background:white;
+}
+body.admin-on :is(#admin-bar #iro-admin-inbox,dialog.iro-chat-window) .iro-inbox-row>div{min-width:0}
+body.admin-on :is(#admin-bar #iro-admin-inbox,dialog.iro-chat-window) .iro-inbox-row.is-new{box-shadow:inset 3px 0 #16805e}
+body.admin-on :is(#admin-bar #iro-admin-inbox,dialog.iro-chat-window) .iro-inbox-row strong{
+  color:var(--mail-ink);display:block;font:600 14px/1.45 var(--font,system-ui);overflow-wrap:anywhere;
+}
+body.admin-on :is(#admin-bar #iro-admin-inbox,dialog.iro-chat-window) .iro-inbox-row.is-new strong{color:var(--mail-green);font-weight:750}
+body.admin-on :is(#admin-bar #iro-admin-inbox,dialog.iro-chat-window) .iro-inbox-snippet{font-size:14px;line-height:1.5;margin:3px 0;color:#35485c}
+body.admin-on :is(#admin-bar #iro-admin-inbox,dialog.iro-chat-window) :is(time,.iro-inbox-stamp){
+  display:block;font-size:12px;color:var(--mail-sub);font-variant-numeric:tabular-nums;
+}
+body.admin-on :is(#admin-bar #iro-admin-inbox,dialog.iro-chat-window) .iro-inbox-detail{
+  color:var(--mail-green);background:#ecf7f2;border-color:#c0dfd2;
+}
+body.admin-on :is(#admin-bar #iro-admin-inbox,dialog.iro-chat-window) .iro-inbox-status{
+  padding:24px 12px;margin:0;text-align:center;font-size:14px;color:var(--mail-sub);
+}
+body.admin-on dialog.iro-chat-window .iro-chat-adjust{
+  background:white;border-color:var(--mail-line);padding:7px var(--mail-pad);gap:4px;
+}
+body.admin-on dialog.iro-chat-window .iro-chat-adjust button{padding-inline:8px}
+body.admin-on dialog.iro-chat-window .iro-chat-adjust button:last-child{margin-left:auto}
+body.admin-on dialog.iro-chat-window .iro-chat-body{padding:var(--mail-pad);padding-bottom:24px}
+body.admin-on dialog.iro-chat-window .iro-inbox-head{gap:8px;margin-bottom:12px}
+body.admin-on dialog.iro-chat-window .iro-inbox-head h2{color:var(--mail-ink);font-size:16px;line-height:1.45}
+body.admin-on dialog.iro-chat-window .iro-inbox-head p{color:var(--mail-sub);font-size:13px}
+body.admin-on dialog.iro-chat-window .iro-inbox-filter{display:inline-flex;gap:7px;align-items:center;min-height:40px;cursor:pointer}
+body.admin-on dialog.iro-chat-window .iro-inbox-filter input{width:18px;height:18px;accent-color:var(--mail-green)}
+body.admin-on dialog.iro-chat-window .iro-inbox-grid.is-full{grid-template-columns:minmax(212px,.85fr) minmax(0,1.4fr);gap:14px}
+body.admin-on dialog.iro-chat-window .iro-inbox-list{border:1px solid var(--mail-line);border-radius:12px;max-height:42dvh}
+body.admin-on dialog.iro-chat-window .iro-inbox-row{padding:10px;gap:7px}
+body.admin-on dialog.iro-chat-window .iro-inbox-row.is-selected{background:#def2ea;box-shadow:inset 3px 0 var(--mail-green)}
+body.admin-on dialog.iro-chat-window .iro-inbox-stream{background:none;grid-template-columns:minmax(0,1fr);gap:12px;padding:0}
+body.admin-on dialog.iro-chat-window .iro-inbox-bubble{
+  width:100%;min-width:0;box-sizing:border-box;border-radius:13px;
+  padding:var(--mail-pad);border:1px solid var(--mail-line);box-shadow:0 2px 4px #0d2c3b06;
+}
+body.admin-on dialog.iro-chat-window .iro-inbox-bubble.is-selected{border-color:#268565;box-shadow:0 0 0 1px #268565}
+body.admin-on dialog.iro-chat-window .iro-inbox-bubble strong{display:block;font-size:15px;margin-top:5px}
+body.admin-on dialog.iro-chat-window .iro-inbox-message{margin:8px 0 0;font-size:15px;line-height:1.7;overflow-wrap:anywhere}
+body.admin-on dialog.iro-chat-window .iro-inbox-contact{margin:12px 0 0;padding-top:10px;border-top:1px solid #dfebea;color:#305264;font-size:14px}
+body.admin-on dialog.iro-chat-window .iro-inbox-bubble button{margin-top:12px;color:white;background:var(--mail-green);border-color:transparent}
+body.admin-on dialog.iro-chat-window .iro-chat-grip{color:#446777}
+@media(hover:hover){
+  body.admin-on :is(#admin-bar #iro-admin-inbox,dialog.iro-chat-window) button:enabled:hover{filter:brightness(.94);border-color:#67ad99}
+}
+@media(max-width:700px),(pointer:coarse){
+  body.admin-on :is(#admin-bar #iro-admin-inbox,dialog.iro-chat-window) button{min-height:44px}
+  body.admin-on #admin-bar #iro-admin-inbox .iro-inbox-head button{min-height:44px}
+  body.admin-on dialog.iro-chat-window .iro-inbox-message{font-size:16px}
+}
+@container (max-width:590px){
+  body.admin-on dialog.iro-chat-window .iro-inbox-grid.is-full{grid-template-columns:minmax(0,1fr)}
+  body.admin-on dialog.iro-chat-window .iro-inbox-list{max-height:min(145px,25dvh)}
+  body.admin-on dialog.iro-chat-window .iro-inbox-bubble{max-width:100%}
+}
+@container (max-width:390px){
+  body.admin-on dialog.iro-chat-window .iro-chat-adjust{display:grid;grid-template-columns:repeat(4,minmax(44px,1fr)) minmax(60px,1.45fr);padding:5px 7px;gap:3px}
+  body.admin-on dialog.iro-chat-window .iro-chat-adjust button{padding-inline:2px;font-size:12px}
+  body.admin-on dialog.iro-chat-window .iro-chat-adjust button:last-child{margin-left:0}
+}
+
+/* Animate paint, not measured dialog geometry or the toolbar's reserved height. */
+@keyframes iroInboxReveal {
+  from {opacity:0;clip-path:inset(0 0 22% 0);transform:translateY(-6px)}
+  to {opacity:1;clip-path:inset(0 0 0 0);transform:translateY(0)}
+}
+@keyframes iroInboxFade {from{opacity:0}to{opacity:1}}
+@keyframes iroInboxLift {from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@media (prefers-reduced-motion:no-preference) {
+  #admin-bar .iro-inbox-rail:not([hidden]) #iro-admin-inbox:not([hidden]) {
+    animation:iroInboxReveal 225ms cubic-bezier(.2,.7,.2,1);
+  }
+  dialog.iro-chat-window[open],dialog.iro-chat-window[open]::backdrop,#iq-dialog[open]::backdrop {
+    animation:iroInboxFade 170ms ease-out;
+  }
+  dialog.iro-chat-window[open] > .iro-chat-body,#iq-dialog[open] {
+    animation:iroInboxLift 220ms cubic-bezier(.2,.7,.2,1);
+  }
+}
+
 </style>
 </head>
 <body data-lang="ja">
@@ -6553,7 +6682,7 @@ document.getElementById('mobile-top').addEventListener('click',function(){
 <!-- 2026-10-09 자동 답변 도우미 — 사이트 안의 정해진 답만 보여 주며 서버로 질문을 보내지 않습니다.
      캐릭터: bot-smile · bot-wave · bot-thinking · bot-sorry .webp (원본은 assets-src/character, 배포하지 않음) -->
 <button type="button" id="iro-bot-btn" aria-haspopup="dialog" aria-controls="iro-bot">
-  <span class="ib-face" aria-hidden="true"><img src="bot-smile.webp" alt="" width="44" height="44" decoding="async"></span>
+  <span class="ib-face" aria-hidden="true"><img src="iro-guide-robot.svg" alt="" width="44" height="44" decoding="async"></span>
   <span class="ib-badge" aria-hidden="true">?</span>
   <span class="ko" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">궁금한 점 물어보기</span><span class="ja" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">よくある質問に答えます</span>
 </button>
@@ -6563,18 +6692,18 @@ document.getElementById('mobile-top').addEventListener('click',function(){
 </div>
 <div id="iro-bot" role="dialog" aria-labelledby="ib-title" hidden>
   <div class="ib-head">
-    <span class="ib-face" aria-hidden="true"><img src="bot-smile.webp" alt="" width="38" height="38" decoding="async"></span>
-    <div><b id="ib-title"><span class="ko">이로토모 도우미</span><span class="ja">いろとも案内係</span></b>
-      <small><span class="ko">자주 묻는 질문에 바로 답해 드려요</span><span class="ja">よくあるご質問にすぐお答えします</span></small></div>
+    <span class="ib-face" aria-hidden="true"><img src="iro-guide-robot.svg" alt="" width="38" height="38" decoding="async"></span>
+    <div><b id="ib-title"><span class="ko">이로토모 안내 로봇</span><span class="ja">いろとも案内ロボ</span></b>
+      <small><span class="ko">자동 FAQ · 운영자에게 비공개 문의</span><span class="ja">自動FAQ・運営への非公開相談</span></small></div>
     <button type="button" class="ib-x" aria-label="닫기 / 閉じる">×</button>
   </div>
   <div class="ib-log" aria-live="polite"></div>
   <div class="ib-chips"></div>
-  <button type="button" id="iq-start"><span class="ko">해결되지 않았나요? 운영자에게 비공개 문의</span><span class="ja">解決しない場合は運営へ（非公開）</span></button>
   <form class="ib-form" autocomplete="off">
     <input type="text" maxlength="120" enterkeyhint="send" aria-label="질문 / ご質問">
-    <button type="submit"><span class="ko">보내기</span><span class="ja">送信</span></button>
+    <button type="submit"><span class="ko">FAQ 질문</span><span class="ja">FAQに質問</span></button>
   </form>
+  <button type="button" id="iq-start"><span><b><span class="ko">운영자에게 비공개 문의</span><span class="ja">運営へ非公開で問い合わせる</span></b><small><span class="ko">예약·입금처럼 사람이 확인해야 하는 문의</span><span class="ja">予約・振込など運営の確認が必要な場合</span></small></span><span class="iq-chevron" aria-hidden="true">›</span></button>
 </div>
 <script>
 /* 2026-10-09 자동 답변 도우미.
@@ -6833,7 +6962,7 @@ document.getElementById('mobile-top').addEventListener('click',function(){
   function row(mood){
     var r = document.createElement('div'); r.className = 'ib-row';
     var f = document.createElement('img'); f.className = 'ib-av'; f.alt = ''; f.width = 34; f.height = 34;
-    f.src = 'bot-' + (mood || 'smile') + '.webp'; f.setAttribute('aria-hidden', 'true');
+    f.src = 'iro-guide-robot.svg'; f.setAttribute('aria-hidden', 'true');
     r.appendChild(f); return r;
   }
   function addMe(t){
@@ -6917,7 +7046,7 @@ document.getElementById('mobile-top').addEventListener('click',function(){
     if (!started) {
       started = true; paintChips();
       /* 표정 그림을 미리 받아 둡니다(각 8KB 안팎) */
-      ['thinking', 'sorry', 'wave'].forEach(function(n){ var i = new Image(); i.src = 'bot-' + n + '.webp'; });
+
       addBot('안녕하세요! 이로토모 도우미예요.\n시간·장소·참가비처럼 자주 묻는 질문에 바로 답해 드려요. 아래 버튼을 누르거나, 주차·나이·대기처럼 궁금한 점을 적어 주세요.',
              'こんにちは！いろとも案内係です。\n時間・場所・参加費など、よくあるご質問にすぐお答えします。下のボタンを押すか、駐車・年齢・キャンセル待ちなど気になることを入力してください。',
              null, null, 'wave');
@@ -6941,16 +7070,17 @@ document.getElementById('mobile-top').addEventListener('click',function(){
   function tipHide(){
     if (!tip || tip.hidden) return;
     tip.classList.remove('on'); clearTimeout(tipT);
-    if (faceImg) faceImg.src = 'bot-smile.webp';
+    if (faceImg) faceImg.src = 'iro-guide-robot.svg';
     setTimeout(function(){ if (!tip.classList.contains('on')) tip.hidden = true; }, 460);
   }
   function tipShow(){
+    if (window.matchMedia && matchMedia('(max-width: 960px)').matches) return;
     if (!tip || tipSeen() || started || document.body.classList.contains('admin-on')) return;
     var a = document.activeElement;
     if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;          /* 신청서 입력 중에는 방해하지 않음 */
     if (getComputedStyle(btn).display === 'none' || btn.classList.contains('open')) return;
     tipMark(); ev('말풍선 표시');
-    if (faceImg) faceImg.src = 'bot-wave.webp';
+    if (faceImg) faceImg.src = 'iro-guide-robot.svg';
     tip.hidden = false; void tip.offsetWidth; tip.classList.add('on');
     tipT = setTimeout(tipHide, 6000);
   }
@@ -6998,6 +7128,61 @@ document.getElementById('mobile-top').addEventListener('click',function(){
 #iq-start{margin:6px 12px;flex:none}
 #iq-dialog button:disabled{opacity:.55}
 </style>
+<style id="iro-public-guide-polish">
+/* Public FAQ launcher and message form only. */
+#iro-bot-btn {
+  background:#f8fcf9;border:1px solid #afcdbb;border-radius:17px;
+  box-shadow:0 9px 22px -11px #2358439c;
+}
+#iro-bot-btn .ib-badge{background:#235843;min-width:18px;height:18px;font-size:11px;line-height:18px}
+#iro-bot-btn:focus-visible,#iro-bot :is(button,input,a):focus-visible,#iq-dialog :is(button,input,textarea,a):focus-visible{
+  outline:2px solid #367c63;outline-offset:2px;
+}
+#iro-bot{
+  background:#f5faf7;border:1px solid #c8ddd1;border-radius:20px;
+  box-shadow:0 22px 56px -22px #163b36a6;
+}
+#iro-bot .ib-head{background:#193c34;color:#fff;padding:13px}
+#iro-bot .ib-head small{color:#e0f0e8}
+#iro-bot .ib-head .ib-face{border-radius:13px;background:#edf7f1}
+#iro-bot .ib-log{padding:13px 12px 8px}
+#iro-bot .ib-bot{border-color:#cfdfd5;color:#213c32}
+#iro-bot .ib-me,#iro-bot .ib-form button{background:#235843}
+#iro-bot .ib-chips{border-color:#e2ebe5;padding:6px 12px 7px}
+#iro-bot .ib-form{padding:7px 12px 9px}
+#iro-bot .ib-form input{font-size:16px}
+#iro-bot #iq-start{
+  margin:0 12px 12px;display:flex;align-items:center;justify-content:space-between;gap:7px;
+  text-align:left;min-height:44px;border:1px solid #b9d7c7;border-radius:11px;background:#e7f4ed;color:#1c503e;line-height:1.3;padding:7px 11px;
+}
+#iro-bot #iq-start b{display:block;font-size:13px}#iro-bot #iq-start small{display:block;margin-top:2px;font-size:11px;font-weight:500;color:#3f6457}
+#iro-bot #iq-start .iq-chevron{font-size:16px;font-weight:600}
+#iq-dialog{box-sizing:border-box;width:min(calc(100vw - 24px),444px);max-height:min(85dvh,685px);background:#fbfefc;border:1px solid #c6dbd0;color:#1e3d31;padding:17px 18px 16px;border-radius:19px}
+#iq-dialog::backdrop{background:#17332c79}
+#iq-form{display:grid;gap:11px}
+#iq-form h3{margin:0;font-size:20px;line-height:1.26}
+#iq-form p{margin:0;color:#3e6054;font-size:13px}
+#iq-form label{font-size:13px;line-height:1.5;color:#214b3a}
+#iq-form :is(textarea,input[type=email]){margin:4px 0 0;border:1px solid #b9d2c5;background:#fff;min-height:43px;color:#183d31}
+#iq-form textarea{resize:vertical;max-height:35dvh}
+#iq-form .iq-consent{display:flex;align-items:flex-start;gap:7px;background:#eef7f1;padding:9px;border-radius:10px}
+#iq-form .iq-consent input{flex:none;margin-top:4px}
+#iq-form .iq-actions{display:flex;gap:7px;justify-content:flex-end}
+#iq-form #iq-send{background:#235843;min-height:44px}
+#iq-form #iq-close{background:#e7f4ed;color:#1d4d3a;min-height:44px}
+#iq-form #iq-result:empty{display:none}
+@media(max-width:960px){
+  #iro-bot-tip{display:none!important}
+  #iro-bot-btn{left:16px;right:auto}
+  #iro-bot{
+    left:0;right:0;bottom:0;width:100%;
+    height:min(77dvh,620px);border-radius:19px 19px 0 0;
+    padding-bottom:env(safe-area-inset-bottom);
+  }
+  #iro-bot .ib-x{min-width:44px;min-height:44px}
+}
+@media(prefers-reduced-motion:reduce){#iro-bot,#iro-bot-btn{animation:none;transition:none}}
+</style>
 <dialog id="iq-dialog" aria-labelledby="iq-caption">
 <form id="iq-form" method="dialog" autocomplete="off">
 <h3 id="iq-caption"><span class="ko">운영자에게 비공개 문의</span><span class="ja">運営への非公開お問い合わせ</span></h3>
@@ -7005,11 +7190,12 @@ document.getElementById('mobile-top').addEventListener('click',function(){
 <label><span class="ko">문의 내용 · 1,000자 이내</span><span class="ja">お問い合わせ内容（1,000字以内）</span><textarea id="iq-text" required maxlength="1000" rows="4"></textarea></label>
 <label><span class="ko">회신 이메일 (선택)</span><span class="ja">返信用メールアドレス（任意）</span><input id="iq-email" type="email" maxlength="254"></label>
 <input id="iq-trap" hidden tabindex="-1" autocomplete="off">
-<label><input type="checkbox" required id="iq-yes"> <span class="ko">이로토모 운영자가 문의 대응을 위해 내용과 입력한 이메일을 30일간 보관하는 데 동의합니다. 동의하지 않으면 접수할 수 없습니다.</span><span class="ja">いろとも運営がお問い合わせ対応のため内容と入力したメールアドレスを30日間保管することに同意します。同意がない場合は送信できません。</span></label>
+<label class="iq-consent"><input type="checkbox" required id="iq-yes"> <span class="ko">이로토모 운영자가 문의 대응을 위해 내용과 입력한 이메일을 30일간 보관하는 데 동의합니다. 동의하지 않으면 접수할 수 없습니다.</span><span class="ja">いろとも運営がお問い合わせ対応のため内容と入力したメールアドレスを30日間保管することに同意します。同意がない場合は送信できません。</span></label>
 <p><a href="privacy.html" target="_blank" rel="noopener"><span class="ko">개인정보처리방침</span><span class="ja">プライバシーポリシー</span></a></p>
 <p role="status" id="iq-result"></p>
-<button type="button" id="iq-close"><span class="ko">닫기</span><span class="ja">閉じる</span></button>
+<div class="iq-actions"><button type="button" id="iq-close"><span class="ko">닫기</span><span class="ja">閉じる</span></button>
 <button type="submit" id="iq-send"><span class="ko">운영자에게 보내기</span><span class="ja">運営に送信</span></button>
+</div>
 </form></dialog>
 <script>
 (function(){
