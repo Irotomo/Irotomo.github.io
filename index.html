@@ -3763,7 +3763,9 @@ body.admin-on #admin-bar #iro-admin-inbox {
  .iro-chat-body .iro-inbox-list{max-height:130px}.iro-chat-body .iro-inbox-bubble{max-width:96%}
 }
 body.admin-on #admin-bar.iro-inbox-expanded{flex-wrap:wrap;row-gap:0}
-#admin-bar .iro-inbox-rail{flex:0 0 100%;min-width:0}
+#admin-bar .iro-inbox-rail{flex:0 0 100%;min-width:0;display:grid;grid-template-rows:0fr;opacity:0}
+#admin-bar .iro-inbox-rail.is-open{grid-template-rows:1fr;opacity:1}
+#admin-bar .iro-inbox-clip{min-height:0;overflow:hidden}
 #admin-bar .iro-inbox-rail[hidden]{display:none!important}
 body.admin-on #admin-bar #iro-admin-inbox{
  width:min(375px,100%);
@@ -3924,16 +3926,16 @@ body.admin-on #admin-bar #iro-admin-inbox .iro-inbox-detail {
 
 body.admin-on dialog.iro-chat-window .iro-chat-close:focus-visible{outline-color:var(--gold);box-shadow:none}
 
-/* Animate paint, not measured dialog geometry or the toolbar's reserved height. */
-@keyframes iroInboxReveal {
-  from {opacity:0;clip-path:inset(0 0 22% 0);transform:translateY(-6px)}
-  to {opacity:1;clip-path:inset(0 0 0 0);transform:translateY(0)}
-}
+/* The rail expands and contracts around its content without scaling the text. */
 @keyframes iroInboxFade {from{opacity:0}to{opacity:1}}
 @keyframes iroInboxLift {from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
 @media (prefers-reduced-motion:no-preference) {
-  #admin-bar .iro-inbox-rail:not([hidden]) #iro-admin-inbox:not([hidden]) {
-    animation:iroInboxReveal 225ms cubic-bezier(.2,.7,.2,1);
+  #admin-bar .iro-inbox-rail {
+    transition:grid-template-rows 390ms cubic-bezier(.22,.7,.25,1),opacity 280ms ease;
+  }
+  dialog.iro-chat-window.is-adjusting {
+    transition:top 360ms cubic-bezier(.22,.7,.25,1),left 360ms cubic-bezier(.22,.7,.25,1),
+               width 360ms cubic-bezier(.22,.7,.25,1),height 360ms cubic-bezier(.22,.7,.25,1);
   }
   dialog.iro-chat-window[open],dialog.iro-chat-window[open]::backdrop,#iq-dialog[open]::backdrop {
     animation:iroInboxFade 170ms ease-out;
@@ -5782,7 +5784,7 @@ window.IROLANG = (function(){
     ADMIN_JS.wait.push(then);
     if (ADMIN_JS.state === 1) return;
     ADMIN_JS.state = 1;
-    fetch('admin-tools.js', { cache: 'no-cache' })
+    fetch('admin-tools.js?v=20261214-inbox-motion', { cache: 'no-cache' })
       .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
       .then(function(src){
         adminEval(src);

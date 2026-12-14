@@ -43,7 +43,6 @@
       startEdit();
       checkDeploy();
       if (ADMIN_JS.after === 'checkin') { ADMIN_JS.after = null; ckOpen(); }
-      if (d.weakPw) warnBar('⚠ 관리자 비밀번호가 짧습니다 — Code.gs 의 ADMIN_PW 를 12자 이상으로 바꿔 주세요');
     }).catch(function(){
       $a('adm-msg').textContent = '서버에 연결하지 못했습니다. / サーバーに接続できませんでした。';
     }).then(function(){ $a('adm-go').disabled = false; });
@@ -91,9 +90,9 @@
     iq:{button:$a('iq-open'), label:'비공개 문의', endpoint:'inquiry_list', read:'inquiry_read', key:'id', offset:0, rows:[], seq:0},
     alert:{button:$a('adm-alerts-open'), label:'알림함', endpoint:'admin_alerts', read:'admin_alert_read', key:'alert_key', offset:0, rows:[], seq:0}
   };
-  var inboxLabel = {black_watch:'주의 인물과 이메일 일치',black_deny:'참가 거부 필요 · 이메일 일치',name_match:'동명이인 확인 필요',waitlist_open:'대기 접수 시작',signup_mail_failed:'신청 관련 메일 오류'};
+  var inboxLabel = {black_watch:'주의 인물과 이메일 일치',black_deny:'참가 거부 필요 · 이메일 일치',name_match:'동명이인 확인 필요',waitlist_open:'대기 접수 시작',signup_mail_failed:'신청 관련 메일 오류',signup_received:'신청 접수',capacity_near:'정원 임박'};
   var inboxCurrent='', inboxFull=false, inboxSelected='', inboxOnly=false;
-  var inbox = null, inboxRail=null;
+  var inbox = null, inboxRail=null, inboxHideTimer=0, inboxImportant=false;
   function inboxEl(tag, cls, txt) {
     var x=document.createElement(tag);
     if(cls) x.className=cls;
@@ -113,18 +112,36 @@
     return kind==='alert' ? ('모임 날짜: '+String(x.event_date||'미정')) : String(x.message||'');
   }
   function inboxControls() {
-    if(inboxRail){inboxRail.hidden=!inboxCurrent;var bar=$a('admin-bar');if(bar)bar.classList.toggle('iro-inbox-expanded',!!inboxCurrent);}
     Object.keys(inboxKinds).forEach(function(k) {
       var b=inboxKinds[k].button;if(b){b.setAttribute('aria-controls','iro-admin-inbox');b.setAttribute('aria-expanded',String(inboxCurrent===k));}
     });
+  }
+  function inboxFinishClose(){
+    if(inboxCurrent)return;
+    clearTimeout(inboxHideTimer);
+    if(inboxRail)inboxRail.hidden=true;
+    var bar=$a('admin-bar');if(bar)bar.classList.remove('iro-inbox-expanded');
+    inbox.hidden=true;inbox.replaceChildren();fitBar();
+  }
+  function inboxOpenRail(){
+    clearTimeout(inboxHideTimer);
+    inbox.hidden=false;inbox.inert=false;inbox.removeAttribute('aria-hidden');
+    if(!inboxRail)return;
+    var bar=$a('admin-bar');if(bar)bar.classList.add('iro-inbox-expanded');
+    if(inboxRail.hidden){inboxRail.hidden=false;void inboxRail.offsetHeight;}
+    inboxRail.classList.add('is-open');
   }
   function inboxClose() {
     if(!inboxCurrent) return;
     var s=inboxKinds[inboxCurrent];s.seq++;s.rows=[];
     inboxCurrent='';inboxFull=false;inboxSelected='';
     if(inboxPopup&&inboxPopup.open)inboxPopup.close();
-    inbox.hidden=true;inbox.replaceChildren();inboxControls();fitBar();
+    inboxControls();
     if(s.button)s.button.focus({preventScroll:true});
+    inbox.inert=true;inbox.setAttribute('aria-hidden','true');
+    if(inboxRail)inboxRail.classList.remove('is-open');
+    if(!inboxRail||window.matchMedia('(prefers-reduced-motion: reduce)').matches)inboxFinishClose();
+    else inboxHideTimer=setTimeout(inboxFinishClose,460);
   }
   function inboxHeading(kind) {
     var s=inboxKinds[kind], header=inboxEl('header','iro-inbox-head'), section=inboxEl('div','iro-inbox-title'), actions=inboxEl('div','iro-inbox-buttons');
@@ -137,8 +154,14 @@
     if(kind==='alert'&&inboxFull){
       var l=inboxEl('label','iro-inbox-filter'),c=document.createElement('input');
       c.type='checkbox';c.checked=inboxOnly;
-      c.onchange=function(){inboxOnly=c.checked;inboxSelected='';inboxFetch('alert',false);};
+      c.onchange=function(){inboxOnly=c.checked;s.offset=0;inboxSelected='';inboxFetch('alert',false);};
       l.append(c,document.createTextNode(' 미확인만'));actions.appendChild(l);
+      if(s.rules){
+      var il=inboxEl('label','iro-inbox-filter'),ic=document.createElement('input');
+      ic.type='checkbox';ic.checked=inboxImportant;
+      ic.onchange=function(){inboxImportant=ic.checked;s.offset=0;inboxSelected='';inboxFetch('alert',false);};
+      il.append(ic,document.createTextNode(' 중요 알림만'));actions.appendChild(il);
+      }
     }
     return header;
   }
@@ -161,11 +184,19 @@
     try{var p=JSON.parse(localStorage.getItem(popupStorage())||'null');if(p&&['x','y','w','h'].every(function(k){return Number.isFinite(p[k]);}))return p;}catch(_){}
     return popupRect();
   }
+  var popupMotionTimer=0;
+  function popupStopMotion(){
+    clearTimeout(popupMotionTimer);if(inboxPopup)inboxPopup.classList.remove('is-adjusting');
+  }
+  function popupAdjust(r){
+    clearTimeout(popupMotionTimer);inboxPopup.classList.add('is-adjusting');
+    popupApply(r,true);popupMotionTimer=setTimeout(popupStopMotion,420);
+  }
   function popupCurrent(){var x=inboxPopup.getBoundingClientRect();return{x:x.x,y:x.y,w:x.width,h:x.height};}
   function popupPointer(el,resize) {
     el.addEventListener('pointerdown',function(e){
       if(e.button!==0 || e.target.closest('button'))return;
-      e.preventDefault();el.setPointerCapture(e.pointerId);
+      e.preventDefault();popupStopMotion();el.setPointerCapture(e.pointerId);
       var start=popupCurrent(),sx=e.clientX,sy=e.clientY,id=e.pointerId;
       function move(ev){if(ev.pointerId!==id)return;
         var dx=ev.clientX-sx,dy=ev.clientY-sy;
@@ -184,9 +215,9 @@
     var close=inboxButton('닫기',function(){inboxPopup.close();},'iro-chat-close');
     popupDrag.append(popupTitle,close);
     var adj=inboxEl('div','iro-chat-adjust');adj.setAttribute('aria-label','상세 창 크기와 위치 조정');
-    function size(delta){var r=popupCurrent(),v=popupViewport();popupApply({x:r.x,y:r.y,w:r.w+(popupMobile()?0:delta),h:r.h+delta},true);}
-    function place(up){var r=popupCurrent(),v=popupViewport();r.y=up?8:v.h-r.h-8;popupApply(r,true);}
-    adj.append(inboxButton('크게',function(){size(75);}),inboxButton('작게',function(){size(-75);}),inboxButton('위로',function(){place(true);}),inboxButton('아래로',function(){place(false);}),inboxButton('초기 위치',function(){popupApply(popupRect(),true);}));
+    function size(delta){var r=popupCurrent(),v=popupViewport();popupAdjust({x:r.x,y:r.y,w:r.w+(popupMobile()?0:delta),h:r.h+delta});}
+    function place(up){var r=popupCurrent(),v=popupViewport();r.y=up?8:v.h-r.h-8;popupAdjust(r);}
+    adj.append(inboxButton('크게',function(){size(75);}),inboxButton('작게',function(){size(-75);}),inboxButton('위로',function(){place(true);}),inboxButton('아래로',function(){place(false);}),inboxButton('초기 위치',function(){popupAdjust(popupRect());}));
     popupBody=inboxEl('section','iro-chat-body');
     popupGrip=inboxEl('div','iro-chat-grip','◢');popupGrip.setAttribute('aria-hidden','true');
     inboxPopup.append(popupDrag,adj,popupBody,popupGrip);
@@ -221,9 +252,10 @@
   function inboxShowDetail(kind,itemKey,moveFocus){
     if(inboxCurrent!==kind)return;
     ensureInboxPopup();
-    if(!inboxPopup.open){popupAnchor=document.activeElement;inboxPopup.showModal();popupApply(popupSaved(),false);}
+    if(!inboxPopup.open){popupStopMotion();popupAnchor=document.activeElement;inboxPopup.showModal();popupApply(popupSaved(),false);}
     popupTitle.textContent=inboxKinds[kind].label+' 상세';
     inboxFull=true;inboxSelected=itemKey;inboxRender(kind);
+    if(kind==='alert'&&!itemKey){inboxKinds[kind].offset=0;inboxFetch(kind,false);}
     var node=popupBody.querySelector('.iro-inbox-bubble.is-selected');
     if(node){
       node.scrollIntoView({block:'nearest',inline:'nearest'});
@@ -277,7 +309,7 @@
       grid.appendChild(stream);
     }
     popupBody.appendChild(grid);
-    if(inboxFull&&kind==='iq'&&(s.offset||s.more)){
+    if(inboxFull&&(s.offset||s.more)){
       var pager=inboxEl('div','iro-inbox-buttons iro-inbox-pager');
       var prev=inboxButton('이전',function(){s.offset=Math.max(0,s.offset-20);inboxSelected='';inboxFetch(kind,false);});
       var next=inboxButton('다음',function(){s.offset+=20;inboxSelected='';inboxFetch(kind,false);});
@@ -288,13 +320,13 @@
     var s=inboxKinds[kind];if(!s.button||!ADMIN.token)return;
     var seq=++s.seq, origToken=ADMIN.token;
     if(!countOnly&&inboxCurrent===kind){s.loading=true;inboxSummary(kind);fitBar();}
-    apiPost({action:s.endpoint,token:origToken,countOnly:!!countOnly,offset:s.offset,unreadOnly:kind==='alert'&&inboxFull&&inboxOnly})
+    apiPost({action:s.endpoint,token:origToken,countOnly:!!countOnly,offset:s.offset,unreadOnly:kind==='alert'&&inboxFull&&inboxOnly,importantOnly:kind==='alert'&&inboxFull&&inboxImportant,importantFirst:kind==='alert'&&!inboxFull})
       .then(function(d){
         if(seq!==s.seq||ADMIN.token!==origToken)return;
         if(!d||!d.ok)throw Error('list');
         var n=Number(d.unread)||0;s.button.textContent=s.label+(n>0?' ('+(n>99?'99+':n)+')':'');
         if(countOnly||inboxCurrent!==kind)return;
-        s.loading=false;s.err=false;s.more=!!d.more;s.rows=Array.isArray(d.rows)?d.rows:[];inboxRender(kind);
+        s.loading=false;s.err=false;s.more=!!d.more;s.rules=d.canFilterImportant===true;s.rows=Array.isArray(d.rows)?d.rows:[];inboxRender(kind);
       }).catch(function(){
         if(!countOnly&&seq===s.seq&&inboxCurrent===kind){s.loading=false;s.err=true;inboxRender(kind);}
       });
@@ -303,9 +335,9 @@
     if(!ADMIN.token||!inbox) return;
     if(inboxCurrent===kind){inboxClose();return;}
     if(inboxCurrent){var old=inboxKinds[inboxCurrent];old.seq++;old.rows=[];}
-    inboxCurrent=kind;inboxFull=false;inboxSelected='';inboxOnly=false;
+    inboxCurrent=kind;inboxFull=false;inboxSelected='';inboxOnly=false;inboxImportant=false;
     inboxKinds[kind].offset=0;inboxKinds[kind].err=false;
-    inbox.hidden=false;inboxControls();inboxFetch(kind,false);
+    inboxOpenRail();inboxControls();inboxFetch(kind,false);
     inbox.style.setProperty('--iro-anchor-x',Math.round(Math.max(8,inboxKinds[kind].button.getBoundingClientRect().left))+'px');
     fitBar();
   }
@@ -313,7 +345,8 @@
     inbox=inboxEl('section','iro-inbox');inbox.id='iro-admin-inbox';inbox.hidden=true;
     inbox.setAttribute('aria-labelledby','iro-inbox-title');
     var publicNav=$a('nav'), publicMain=$a('top');
-    var fixedBar=$a('admin-bar');if(fixedBar){inboxRail=inboxEl('div','iro-inbox-rail');inboxRail.hidden=true;inboxRail.appendChild(inbox);fixedBar.appendChild(inboxRail);}else if(publicNav)publicNav.after(inbox);else if(publicMain)publicMain.before(inbox);
+    var fixedBar=$a('admin-bar');if(fixedBar){inboxRail=inboxEl('div','iro-inbox-rail');inboxRail.hidden=true;var clip=inboxEl('div','iro-inbox-clip');clip.appendChild(inbox);inboxRail.appendChild(clip);fixedBar.appendChild(inboxRail);
+      if(window.ResizeObserver)new ResizeObserver(fitBar).observe(fixedBar);}else if(publicNav)publicNav.after(inbox);else if(publicMain)publicMain.before(inbox);
     inbox.addEventListener('keydown',function(e){if(e.key==='Escape'){e.stopPropagation();inboxClose();}});
     Object.keys(inboxKinds).forEach(function(k){inboxKinds[k].button.onclick=function(){inboxToggle(k);};});
     inboxControls();
