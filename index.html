@@ -3711,7 +3711,7 @@ body.admin-on #iro-admin-inbox{box-sizing:border-box;max-width:1100px;margin:14p
 #iro-admin-inbox .iro-inbox-pager{justify-content:flex-start;margin-top:10px}
 @media(max-width:1150px){body.admin-on #iro-admin-inbox{margin-inline:12px}}
 @media(max-width:700px){body.admin-on #iro-admin-inbox{padding:12px}#iro-admin-inbox .iro-inbox-grid.is-full{grid-template-columns:minmax(0,1fr)}#iro-admin-inbox .iro-inbox-grid.is-full .iro-inbox-list{max-height:200px}#iro-admin-inbox .iro-inbox-stream{max-height:55vh}#iro-admin-inbox button{min-height:44px}}
-/* Anchored accordion: a second row of the fixed admin bar, not the public page. */
+/* Anchored accordion: overlay below the toolbar, never part of its height. */
 body.admin-on #admin-bar #iro-admin-inbox {
   width:min(375px,calc(100vw - 16px));max-width:none;
   margin:0 0 8px clamp(8px,var(--iro-anchor-x,8px),max(8px,calc(100vw - 383px)));
@@ -3762,17 +3762,23 @@ body.admin-on #admin-bar #iro-admin-inbox {
  .iro-chat-body .iro-inbox-grid.is-full{grid-template-columns:minmax(0,1fr)}
  .iro-chat-body .iro-inbox-list{max-height:130px}.iro-chat-body .iro-inbox-bubble{max-width:96%}
 }
-body.admin-on #admin-bar.iro-inbox-expanded{flex-wrap:wrap;row-gap:0}
-#admin-bar .iro-inbox-rail{flex:0 0 100%;min-width:0;display:grid;grid-template-rows:0fr;opacity:0}
+#admin-bar .iro-inbox-rail {
+  position:absolute;inset:100% 0 auto;min-width:0;display:grid;
+  grid-template-rows:0fr;opacity:0;pointer-events:none;
+}
 #admin-bar .iro-inbox-rail.is-open{grid-template-rows:1fr;opacity:1}
+#admin-bar .iro-inbox-rail.is-open #iro-admin-inbox{pointer-events:auto}
 #admin-bar .iro-inbox-clip{min-height:0;overflow:hidden}
 #admin-bar .iro-inbox-rail[hidden]{display:none!important}
 body.admin-on #admin-bar #iro-admin-inbox{
  width:min(375px,100%);
- margin-inline-start:clamp(0px,calc(var(--iro-anchor-x,8px) - 16px),max(0px,calc(100% - 375px)));
+ margin-inline-start:clamp(10px,var(--iro-anchor-x,10px),max(10px,calc(100% - 385px)));
 }
 @media(max-width:700px){
- body.admin-on #admin-bar #iro-admin-inbox{width:min(340px,100%);margin-inline-start:clamp(0px,calc(var(--iro-anchor-x,8px) - 10px),max(0px,calc(100% - 340px)))}
+ body.admin-on #admin-bar #iro-admin-inbox{
+   width:calc(100% - 20px);margin-inline:10px;max-height:40dvh;
+ }
+ body.admin-on #admin-bar #iro-admin-inbox .iro-inbox-status{padding-block:14px}
  #admin-bar #iq-open,#admin-bar #adm-alerts-open{order:-1;padding-inline:10px}
 }
 /* Irotomo inbox: shared surfaces; outer dialog size and position belong to JS. */
@@ -3885,7 +3891,7 @@ body.admin-on dialog.iro-chat-window .iro-chat-grip{color:var(--body)}
   body.admin-on dialog.iro-chat-window .iro-chat-adjust button:last-child{margin-left:0}
 }
 
-/* Compact admin inbox: carry the toolbar palette into the expanded tray. */
+/* Compact admin inbox: carry the toolbar palette into the overlay. */
 body.admin-on #admin-bar #iro-admin-inbox {
   margin-block-start:5px;
   border:1px solid var(--line);
