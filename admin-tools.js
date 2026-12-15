@@ -253,7 +253,15 @@
       meta.append(inboxEl('strong','',(x.read_at?'':'● ')+inboxTitle(kind,x)),inboxEl('p','iro-inbox-snippet',inboxText(kind,x).replace(/\s+/g,' ').trim()),inboxEl('time','',inboxDate(x.created_at)));
       var k=x[s.key];li.ondblclick=function(e){if(!e.target.closest('button'))inboxShowDetail(kind,k,true);};
       var b=inboxButton('상세',function(){inboxShowDetail(kind,k,true);},'iro-inbox-detail');b.setAttribute('aria-label',inboxTitle(kind,x)+' 상세');
-      li.append(meta,b);list.appendChild(li);
+      if(kind==='alert'&&!x.read_at&&k){
+        var controls=inboxEl('div','iro-inbox-buttons');
+        controls.style.flexWrap='wrap';
+        var read=inboxButton('확인 처리',function(){inboxRead(kind,x,read);});
+        read.setAttribute('aria-label',inboxTitle(kind,x)+' 확인 처리');
+        controls.append(b,read);
+        li.append(meta,controls);
+      }else li.append(meta,b);
+      list.appendChild(li);
     });
     inbox.appendChild(list);
   }
@@ -3822,59 +3830,25 @@
      문구는 보내기 전에 고칠 수 있고, 고친 문구는 이 기기(브라우저)에 저장됩니다.
      {name} → 참가자 이름, {date} → 모임 날짜. 일본인은 일본어, 그 외는 한국어 메일이 나갑니다.
      서버(remind_unpaid, Worker cf-63)가 입금·현장지불·스탭·대기·지난 모임을 한 번 더 걸러 냅니다. */
-  /* v2 (2026-10-02): 기본 문구를 ドリンク代 로 바꿔서, 예전에 저장된 문구 대신 새 기본 문구가 나오도록 키를 올렸습니다 */
   var REMIND_KEY = 'irotomo-remind-tpl-v2';
   var REMIND_DEFAULT = {
-    ja: {
-      subject: '【いろとも】ドリンク代のお振込みについて（{date}）',
-      body: [
-        '{name}様',
-        'お世話になっております。',
-        '日韓交流会いろともです。',
-        '',
-        'この度は、交流会にお申し込みいただきありがとうございます。',
-        '',
-        '現在、ドリンク代のご入金がまだ確認できていないため、ご連絡いたしました。',
-        '恐れ入りますが、お申し込み時の自動返信メールに記載されている口座へ、ドリンク代のお振込みをお願いいたします。',
-        '',
-        'なお、ご入金後のキャンセル・返金につきましては、{deadline}までとさせていただいております。',
-        'それ以降のキャンセルにつきましては、返金ができませんので、あらかじめご了承ください。',
-        '',
-        'また、韓国の口座をお持ちでないなど、お振込みが難しい場合は、別途このメールにご返信ください。',
-        '当日、現金でのお支払いも可能です。',
-        '',
-        '会場のカフェは週末は通常営業を行っておらず、参加人数に合わせて事前に準備をお願いしておりますため、当日現金でお支払いいただく場合も、予約確定後のキャンセルはできる限りお控えいただけますと幸いです。',
-        '',
-        'お手数をおかけいたしますが、何卒よろしくお願いいたします。',
-        '',
-        '日韓交流会いろとも'
-      ].join('\n')
+    "ja": {
+      "subject": "【いろとも】{date}の交流会｜ドリンク代のお振込みのご案内",
+      "body": "{name} 様\nこんにちは。日韓交流会「いろとも」です。\n\n{date}の交流会にお申し込みいただき、ありがとうございます。\n現時点でドリンク代のご入金が確認できていないため、ご連絡しました。お手数ですが、お申し込み後の受付メールに記載の口座へお振り込みをお願いいたします。すでにお振り込み済みでしたら、行き違いのご連絡となり申し訳ありません。\n\nお振り込みが難しい場合は、このメールにご返信ください。当日の現金払いについてご案内します。\nご入金後のキャンセルに伴う返金は、{deadline}までにご連絡いただいた場合に限ります。\n\nよろしくお願いいたします。\nいろとも"
     },
-    ko: {
-      subject: '[이로토모] 음료비 입금 안내 ({date})',
-      body: [
-        '{name}님',
-        '안녕하세요, 한일교류회 이로토모입니다.',
-        '',
-        '이번 교류회에 신청해 주셔서 감사합니다.',
-        '',
-        '현재 음료비 입금이 아직 확인되지 않아 연락드립니다.',
-        '번거로우시겠지만 신청 시 받으신 자동 회신 메일에 안내된 계좌로 음료비를 입금해 주세요.',
-        '',
-        '입금 후 취소·환불은 {deadline}까지 가능합니다.',
-        '그 이후의 취소는 환불이 어려운 점 미리 양해 부탁드립니다.',
-        '',
-        '입금이 어려우신 경우에는 이 메일에 답장으로 알려 주세요.',
-        '당일 현금 결제도 가능합니다.',
-        '',
-        '모임 장소인 카페는 주말에 일반 영업을 하지 않고, 참가 인원에 맞춰 미리 준비를 부탁드리고 있습니다. 당일 현금으로 결제하시는 경우에도 예약 확정 후 취소는 가급적 삼가 주시면 감사하겠습니다.',
-        '',
-        '번거롭게 해 드려 죄송합니다. 잘 부탁드립니다.',
-        '',
-        '한일교류회 이로토모'
-      ].join('\n')
+    "ko": {
+      "subject": "[이로토모] {date} 모임 음료비 입금 안내",
+      "body": "{name} 님, 안녕하세요. 한일교류회 이로토모입니다.\n\n{date} 모임에 신청해 주셔서 감사합니다.\n아직 음료비 입금이 확인되지 않아 안내드립니다. 신청 후 받으신 접수 메일에 안내된 계좌로 입금 부탁드립니다. 이미 입금하셨다면 이 안내는 그대로 넘겨주시면 됩니다.\n\n송금이 어려우시면 이 메일에 회신해 주세요. 당일 현금 결제 방법을 안내드리겠습니다.\n입금 후 참석이 어려우신 경우, {deadline}까지 취소를 알려주시면 환불이 가능합니다.\n\n감사합니다.\n이로토모 드림"
     }
   };
+  // Update old built-in text without overwriting custom wording saved on this device.
+  var REMIND_PREVIOUS = {"ja":{"subject":[28,642002857],"body":[460,1016304047]},"ko":{"subject":[25,2926245889],"body":[402,1305355087]}};
+  function remindSameAsPrevious(text, signature) {
+    if (typeof text !== 'string' || text.length !== signature[0]) return false;
+    var h = 2166136261;
+    for (var i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+    return (h >>> 0) === signature[1];
+  }
   var REMIND_CHUNK = 25;   /* Worker 의 REMIND_MAX 와 같게 */
   var RM = { rows: [], date: '', lang: 'ja', tpl: null };
 
@@ -3887,7 +3861,16 @@
   function remindLoadTpl(){
     try {
       var t = JSON.parse(localStorage.getItem(REMIND_KEY) || 'null');
-      if (t && t.ja && t.ko && t.ja.body && t.ko.body) return t;
+      if (t && t.ja && t.ko && t.ja.body && t.ko.body) {
+        ['ja','ko'].forEach(function(lang){
+          ['subject','body'].forEach(function(field){
+            if (remindSameAsPrevious(t[lang][field], REMIND_PREVIOUS[lang][field])) {
+              t[lang][field] = REMIND_DEFAULT[lang][field];
+            }
+          });
+        });
+        return t;
+      }
     } catch (e) {}
     return JSON.parse(JSON.stringify(REMIND_DEFAULT));
   }
