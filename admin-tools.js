@@ -51,10 +51,22 @@
   $a('adm-pw').addEventListener('keydown', function(e){ if (e.key === 'Enter') tryLogin(); });
 
   /* 배포된 스크립트가 최신인지 확인 — 사진 업로드가 안 될 때 원인이 바로 보이도록 */
+  var refundSupported=false;
+  function updateRefundCapability(d){
+    refundSupported=!!(d&&d.ok&&Array.isArray(d.actions)&&d.actions.indexOf('signup_refund')!==-1);
+    var body=$a('sg-body');
+    if(body){
+      Array.prototype.forEach.call(body.querySelectorAll('[data-refund-ready]'),function(el){
+        el.hidden=!refundSupported||el.dataset.refundReady!=='yes';
+      });
+    }
+  }
   function checkDeploy(){
+    updateRefundCapability(null);
     fetch(API + '?action=ping&t=' + Date.now(), { redirect:'follow' })
       .then(function(r){ return r.json(); })
       .then(function(d){
+        updateRefundCapability(d);
         if (d && d.ok && d.actions && d.actions.indexOf('stats') >= 0) {
           var ok = document.createElement('span');
           ok.className = 'ver';
@@ -65,6 +77,7 @@
         throw new Error('old');
       })
       .catch(function(){
+        updateRefundCapability(null);
         warnBar('⚠ Apps Script 가 옛 버전입니다 — 새 버전으로 다시 배포해야 사진·통계가 동작합니다 (…' + API.slice(-8) + ')');
       });
   }
@@ -1297,6 +1310,8 @@
     var rows = sgVisible(), box = $a('sg-body');
     box.innerHTML = '';
     box.appendChild(staffQuickBox());
+    var refunded=refundVisible();
+    if(refunded.length) box.appendChild(refundHistory(refunded));
     if (!rows.length) {
       var empty=document.createElement('p');
       empty.className='st-empty';
@@ -1751,7 +1766,10 @@
       rm.textContent = +r.remind_n > 0 ? ('독촉 다시 · ' + r.remind_n + '회') : '독촉 메일';
       rm.title = +r.remind_n > 0 ? ('마지막 발송 ' + sgCreatedText(r.remind_at)) : '미입금 안내 메일 보내기';
     }
+    var refundBtn=inboxButton('환불 완료',function(){changeRefund(r,'archive',refundBtn);},'unp-back');
     function paintPaymentState(){
+      refundBtn.dataset.refundReady=(+r.paid===1&&+r.waitlisted!==1&&+r.staff!==1)?'yes':'no';
+      refundBtn.hidden=!refundSupported||refundBtn.dataset.refundReady!=='yes';
       cb.checked = +r.paid === 1;
       cb.disabled = +r.waitlisted === 1;
       pt.textContent = +r.paid === 1 ? '입금' : '미입금';
@@ -1798,6 +1816,7 @@
     });
 
     pay.appendChild(cb); pay.appendChild(pt); row.appendChild(pay); row.appendChild(onsite); row.appendChild(rm);
+    row.appendChild(refundBtn);
 
     /* 실제 출석 여부 — 현장에서 체크하면 D1에 바로 저장됩니다. */
     var att = document.createElement('label'); att.className = 'sg-att';
@@ -1950,10 +1969,50 @@
      SG.rows 에서 떼어 SG.dropped 에 따로 둡니다(신청 목록 날짜 아래 «미입금 취소» 칸과 원본 CSV 에서만 보임). */
   var UNP_LABEL = { unpaid:'본인 취소', unpaid_drop:'연락 없음 · 정리' };
   function isUnp(r){ return /^unpaid/.test(String(r.absence || '')); }
+  function isRefund(r){ return r.absence==='refunded'; }
+  function refundVisible(){
+    return (SG.refunded||[]).filter(function(r){
+      if(SG.filter==='day'&&r.date!==SG.day)return false;
+      if(SG.filter==='soon'&&r.date&&r.date<kstToday())return false;
+      return !SG.q || SG_COLS.some(function(c){return String(r[c[0]]||'').toLowerCase().includes(SG.q);});
+    });
+  }
+  function changeRefund(r,mode,b){
+    if(!refundSupported)return;
+    var question=mode==='archive'
+      ? '실제로 환불을 끝냈나요? 신청을 환불 기록으로 옮기고 명단·정원·자리 배정에서 제외합니다. 송금이나 메일은 하지 않습니다.'
+      : '환불한 신청을 미입금 상태로 복구할까요? 전에 배정된 자리와 출석은 되살리지 않으며, 메일은 보내지 않습니다.';
+    if(!confirm((r.name||'신청')+' · '+question))return;
+    b.disabled=true;
+    apiPost({action:'signup_refund',token:ADMIN.token,id:r.id,mode:mode}).then(function(d){
+      if(!d||!d.ok)throw Error(d&&d.error||'fail');
+      if(SEAT.result&&SEAT.result.date===r.date){SEAT.result=null;seatPaint();}
+      blAfterChange();
+    }).catch(function(e){
+      b.disabled=false;
+      alert(({past:'지난 모임의 신청은 복구할 수 없습니다.',restore_conflict:'같은 이메일로 신청이 있거나 정원이 찼습니다. 명단을 확인해 주세요.',not_paid:'입금이 기록된 일반 신청만 환불 완료로 처리할 수 있습니다.'})[e.message]||'환불 상태를 변경하지 못했습니다. 명단 새로고침 후 다시 시도해 주세요.');
+    });
+  }
+  function refundHistory(list){
+    var box=inboxEl('details','unp-box');
+    box.dataset.refundReady='yes';
+    box.hidden=!refundSupported;
+    box.appendChild(inboxEl('summary','','환불 기록 · '+list.length+'명 (운영 명단 제외)'));
+    list.forEach(function(r){
+      var row=inboxEl('div','unp-row');
+      row.append(inboxEl('b','',r.name||'(이름 없음)'),inboxEl('span','unp-info',[r.date,r.nat,'환불 완료'].filter(Boolean).join(' · ')));
+      var back=inboxButton('미입금으로 복구',function(){changeRefund(r,'restore',back);},'unp-back');
+      back.disabled=!r.date||r.date<kstToday();
+      row.appendChild(back);
+      box.appendChild(row);
+    });
+    return box;
+  }
   function sgSetRows(rows){
     rows = rows || [];
     SG.dropped = rows.filter(isUnp);
-    SG.rows = rows.filter(function(r){ return !isUnp(r); });
+    SG.refunded=rows.filter(isRefund);
+    SG.rows = rows.filter(function(r){ return !isUnp(r)&&!isRefund(r); });
   }
   function unpSave(r, v){
     return apiPost({ action:'signup_save', token: ADMIN.token, id: r.id, absence: v }).then(function(d){
@@ -3730,17 +3789,18 @@
 
   on('sg-csv', 'click', function(){
     var rows = sgVisible();
-    if (!rows.length) return alert('내려받을 신청이 없습니다.');
+    var refunds=refundVisible();
+    if (!rows.length&&!refunds.length) return alert('내려받을 신청이 없습니다.');
     /* 미입금 취소 기록도 원본에는 남깁니다 — 화면에 보이는 날짜의 것만 (2026-11-15) */
     var csvDays = {}; rows.forEach(function(r){ csvDays[r.date || ''] = 1; });
-    rows = rows.concat((SG.dropped || []).filter(function(r){ return csvDays[r.date || ''] === 1; }));
+    rows = rows.concat((SG.dropped || []).filter(function(r){ return csvDays[r.date || ''] === 1; }),refunds);
     var head = ['날짜','구분','이름','국적','이메일','음료','입금','출석','불참','취소·불참 누적','미입금 취소 누적','블랙리스트','SNS','경로','메모','신청시각'];
     var q = function(v){ return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; };
     var lines = [head.map(q).join(',')];
     rows.forEach(function(r){
       lines.push([r.date, (+r.staff === 1 ? '스탭' : '참가자'), r.name, r.nat, r.email,
         SG_DRINK[r.drink] || '', (+r.paid === 1 ? '입금' : (+r.onsite === 1 ? '현장지불' : '미입금')),
-        (+r.attended === 1 ? '출석' : '미출석'), (ABS_LABEL[r.absence] || ''), (isUnp(r) ? (+r.late_count || 0) + (+r.noshow_count || 0) : absPrev(r) + (r.absence ? 1 : 0)), (+r.unpaid_count || 0), (BL_LABEL[r.black] || ''), r.sns, r.src, r.memo,
+        (+r.attended === 1 ? '출석' : '미출석'), (isRefund(r)?'환불 완료':(ABS_LABEL[r.absence] || '')), ((isUnp(r)||isRefund(r)) ? (+r.late_count || 0) + (+r.noshow_count || 0) : absPrev(r) + (r.absence ? 1 : 0)), (+r.unpaid_count || 0), (BL_LABEL[r.black] || ''), r.sns, r.src, r.memo,
         new Date(r.createdAt).toLocaleString('ko-KR')].map(q).join(','));
     });
     /* BOM 을 붙여야 엑셀에서 한글이 깨지지 않습니다 */
@@ -3854,7 +3914,7 @@
 
   function remindIsJa(r){ return /日本|일본|japan/i.test(String(r.nat || '')); }
   function remindEligible(r){
-    return +r.staff !== 1 && +r.waitlisted !== 1 && +r.paid !== 1 && +r.onsite !== 1 &&
+    return !isRefund(r)&&!isUnp(r)&&+r.staff !== 1 && +r.waitlisted !== 1 && +r.paid !== 1 && +r.onsite !== 1 &&
       /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(r.email || '').trim()) &&
       /^\d{4}-\d{2}-\d{2}$/.test(String(r.date || '')) && r.date >= kstToday();
   }
