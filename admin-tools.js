@@ -106,9 +106,17 @@
     return new Date(Number(t)).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
   }
   function inboxTitle(kind,x) {
+    if(kind==='alert' && x.kind==='signup_received' && x.applicant_name){
+      var nat=String(x.applicant_nat||'').split('/').pop().trim()||'국적 미입력';
+      var label='신청접수';
+      return label+' · '+x.applicant_name+' · '+nat;
+    }
     return kind==='alert' ? (inboxLabel[x.kind]||'운영 알림') : (x.email?'회신 가능한 문의':'회신 주소 없는 문의');
   }
   function inboxText(kind,x) {
+    if(kind==='alert' && x.kind==='signup_received' && x.applicant_name){
+      return (String(x.applicant_memo||'').replace(/\s+/g,' ').trim()||'메모 없음')+' · 모임 '+x.event_date;
+    }
     return kind==='alert' ? ('모임 날짜: '+String(x.event_date||'미정')) : String(x.message||'');
   }
   function inboxControls() {
