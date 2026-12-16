@@ -1,0 +1,109 @@
+/* December design refresh; keeps the existing application flows and brand assets. */
+:root{
+  --ui-navy:#19253b;
+  --ui-cream:#faf7ef;
+  --ui-card:#fffdf7;
+  --ui-gold:#efcf87;
+  --ui-border:#e2d8c4;
+  --ui-muted:#4f5968;
+}
+body:not(.admin-on){background:var(--ui-cream)}
+body:not(.admin-on) header.nav{background:rgba(250,247,239,.97);border-bottom:1px solid var(--ui-border)}
+body:not(.admin-on) header.nav .nav-right .btn-primary{background:var(--ui-gold)!important;color:var(--ui-navy)!important;border-color:var(--ui-gold)!important}
+body:not(.admin-on) #top .hero-wrap{min-width:0}
+body:not(.admin-on) #top .hero.wrap{max-width:1280px;padding-top:0!important}
+body:not(.admin-on) #top .hero::before{display:none!important}
+body:not(.admin-on) #top .hero-grid{position:relative;isolation:isolate;padding-block:clamp(24px,4vw,52px);grid-template-columns:minmax(0,1.24fr) minmax(0,1fr)!important}
+body:not(.admin-on) #top .hero-grid::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--ui-navy);box-shadow:0 0 0 100vmax var(--ui-navy);clip-path:inset(0 -100vmax)}
+body:not(.admin-on) #top .hero-copy{max-width:none!important;min-width:0;padding:0}
+body:not(.admin-on) #top .hero-copy h1{color:var(--ui-gold)!important;font-size:clamp(37px,5.05vw,66px)!important;line-height:1.13!important;overflow-wrap:anywhere}
+body:not(.admin-on) #top .hero-copy .lead{color:#f3ebdb!important;line-height:1.68}
+body:not(.admin-on) #top .hero-copy .pill{color:#fff5e0!important;background:#29374f!important;border-color:#54617a!important;font-size:12.5px!important;white-space:normal;line-height:1.4;max-width:100%}
+body:not(.admin-on) #top .hero-logo.has-hero{aspect-ratio:16/10!important;min-height:0!important;border:1px solid #bc9b62!important;border-radius:16px!important;box-shadow:none!important}
+body:not(.admin-on) #top .hero-logo.has-hero #hero-image{object-fit:cover}
+body:not(.admin-on) #top .hero-bottom #next-meeting{
+  min-width:0;overflow:visible!important;border:1px solid var(--ui-border)!important;border-radius:16px!important;
+  background:var(--ui-card)!important;box-shadow:none!important;
+}
+body:not(.admin-on) #top .next-actions a{min-width:0;min-height:44px;line-height:1.4;white-space:normal;overflow-wrap:anywhere}
+body:not(.admin-on) #top .next-actions #next-meeting-apply,
+body:not(.admin-on) #top #submit{background:var(--ui-navy)!important;border-color:var(--ui-navy)!important;color:var(--ui-card)!important}
+body:not(.admin-on) #top .hero-bottom .facts{border:1px solid var(--ui-border);border-radius:16px!important;background:var(--ui-card)!important;box-shadow:none!important}
+body:not(.admin-on) #top .hero-proof{color:var(--ui-muted)}
+body:not(.admin-on) #top :is(#about,#flow,#fee,#place,#faq) .sec-head :is(h2,h3){color:var(--ui-navy);line-height:1.2}
+body:not(.admin-on) #top :is(#about,#fee,#place) :is(.card,.fee,.map),body:not(.admin-on) #top #faq details{
+  background:var(--ui-card);border-color:var(--ui-border);box-shadow:none
+}
+body:not(.admin-on) #top #flow .step{border-top-color:var(--ui-border)}
+body:not(.admin-on) #top #apply{background:#f4eddd!important}
+body:not(.admin-on) #top #apply-form{background:var(--ui-card);border:1px solid var(--ui-border);border-radius:16px;min-width:0}
+body:not(.admin-on) #top #apply-form .form-section-title{border-color:var(--ui-border);color:var(--ui-navy)}
+body:not(.admin-on) #top :is(#apply-form input,#apply-form select,#apply-form textarea){min-width:0;max-width:100%}
+body:not(.admin-on) #top #apply-form :is(input:not([type=checkbox]):not([type=radio]),select,textarea){font-size:16px}
+body:not(.admin-on) #top :is(a,button,input,select,textarea,summary):focus-visible{outline:2px solid #946622;outline-offset:3px}
+body:not(.admin-on) #top :is(#apply,#place,#faq){scroll-margin-top:85px}
+body:not(.admin-on) #iro-bot .ib-head,body:not(.admin-on) #iq-dialog{border-color:var(--ui-border);background:var(--ui-card)}
+body:not(.admin-on) #iq-form textarea{font-size:16px}
+#friend-offer[hidden],#next-meeting[hidden]+#friend-offer{display:none!important}
+#friend-offer{
+  display:grid;grid-template-columns:44px minmax(0,1fr) 18px;align-items:center;gap:12px;
+  margin:12px 0 0;padding:12px 14px;width:100%;min-width:0;max-width:100%;
+  min-height:66px;height:auto;box-sizing:border-box;overflow:visible;
+  background:#f7ecd5;border:1px solid #e1c99b;border-radius:14px;color:var(--ui-navy);
+  white-space:normal;word-break:normal;text-decoration:none;
+}
+#friend-offer:hover{background:#f3e3c4}
+#friend-offer:after{grid-column:3;grid-row:1;justify-self:end;margin:0;color:#6b481e;font-size:20px;line-height:1}
+#friend-offer .friend-mark{grid-column:1;grid-row:1;display:grid;place-items:center;width:42px;height:42px;border-radius:10px;background:#ecdbb7;color:#674719}
+#friend-offer .friend-copy{grid-column:2;grid-row:1;min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.5}
+#friend-offer .friend-copy b{display:block;font-size:15px}
+#friend-offer .friend-copy span{display:block;font-size:13px;margin-top:2px;color:#554629}
+#friend-card{background:#f9f1df;border-color:#e1cc9f;color:var(--ui-navy)}
+#friend-card :is(label,p){color:var(--ui-navy)}
+#friend-card :is(select,input){border-color:#c3b28f}
+@media(min-width:961px){
+  body:not(.admin-on) #top .hero .hero-bottom{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)!important;grid-template-areas:"cta facts" "offer offer" "proof proof"!important;gap:14px!important}
+  .hero-bottom #friend-offer{grid-area:offer;margin:0}
+  body:not(.admin-on) #top .hero-bottom .facts{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media(max-width:960px){
+  body:not(.admin-on) #top .hero-grid{grid-template-columns:minmax(0,1fr)!important}
+  body:not(.admin-on) #top .hero-copy h1{font-size:clamp(30px,8.3vw,50px)!important}
+  body:not(.admin-on) #top .hero-grid .hero-logo.has-hero{aspect-ratio:1.8!important}
+  body:not(.admin-on) #top .hero-bottom #next-meeting{height:auto!important}
+}
+@media(max-width:380px){
+  #friend-offer{grid-template-columns:34px minmax(0,1fr) 14px;padding:10px;gap:9px}
+  #friend-offer .friend-mark{width:34px;height:34px}
+  #friend-offer .friend-copy b{font-size:14px}
+}
+/* Admin styling on the real dialogs; the accordion, actions and record model are unchanged. */
+body.admin-on #adm-signups .sign-card{background:var(--ui-cream);border:1px solid var(--ui-border);color:var(--ui-navy)}
+body.admin-on #adm-signups .stats-head{background:var(--ui-card);border-color:var(--ui-border)}
+body.admin-on #adm-signups .stats-head h3{color:var(--ui-navy);font-size:20px}
+body.admin-on #sg-tabs button{border-color:var(--ui-border);min-height:36px}
+body.admin-on #sg-tabs button[aria-pressed=true]{background:var(--ui-navy);border-color:var(--ui-navy);color:var(--ui-card)}
+body.admin-on #adm-signups :is(.sg-row,.ops-next,.ops-avg){border-color:var(--ui-border);background-color:var(--ui-card);border-radius:12px}
+body.admin-on #admin-bar #iro-admin-inbox,body.admin-on dialog.iro-chat-window{background:var(--ui-cream);border-color:var(--ui-border)}
+body.admin-on :is(#iro-admin-inbox,dialog.iro-chat-window) .iro-inbox-row{border-color:var(--ui-border);background-color:var(--ui-card)}
+body.admin-on #admin-bar :is(#iq-open,#adm-alerts-open)[aria-expanded=true]{background:var(--ui-gold);color:var(--ui-navy)}
+@media(max-width:700px){
+  body.admin-on #sg-tabs button{min-height:40px}
+}
+body:not(.admin-on) #top #hero-visual.has-hero{display:block!important;width:100%!important;max-width:100%!important;margin:0!important;transform:none!important;justify-self:stretch!important}
+body:not(.admin-on) #top #hero-visual.has-hero::before,body:not(.admin-on) #top #hero-visual.has-hero::after{display:none!important}
+@media(max-width:960px){
+  body:not(.admin-on) #top #hero-visual.has-hero{aspect-ratio:2/1!important}
+}
+@media(min-width:961px){
+  body:not(.admin-on) #top .hero-bottom .next-actions{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  body:not(.admin-on) #top .hero-bottom .next-actions :is(#next-meeting-apply,.hero-photo-link){grid-column:auto!important}
+  body:not(.admin-on) #top .hero-bottom .next-actions #next-meeting-apply[hidden]+.hero-photo-link{grid-column:1/-1!important}
+}
+@media(max-width:960px){
+  body:not(.admin-on) #top .hero.wrap{display:block!important}
+  body:not(.admin-on) #top .hero .hero-grid{display:grid!important;grid-template-areas:"copy" "visual"!important;padding-block:22px;gap:16px!important}
+  body:not(.admin-on) #top .hero .hero-bottom{display:block!important;margin-top:14px!important}
+  body:not(.admin-on) #top .hero .hero-bottom .facts{margin-top:12px!important}
+  body:not(.admin-on) #top .hero-logo:not(.has-hero){display:none!important}
+}
