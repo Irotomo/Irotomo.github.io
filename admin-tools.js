@@ -1582,6 +1582,30 @@
     }
   }
 
+  function friendState(r){return r.referral_state==='approved'?'음료 무료':r.referral_state==='pending'?'소개 검토 중':'';}
+  function friendPair(row,r){
+    if(!friendState(r))return;
+    var box=document.createElement('div');box.className='sg-friend';
+    box.textContent=friendState(r)+' · '+(r.referral_role==='host'?'초대한 사람':'초대받은 사람')+' · 상대: '+r.referral_partner;
+    row.appendChild(box);
+    if(r.referral_state!=='pending'||r.referral_role!=='host')return;
+    function key(t){return String(t||'').normalize('NFKC').replace(/\s+/g,'').toLowerCase();}
+    function active(x){return x.referral_state==='pending'&&!x.absence&&!+x.waitlisted&&!+x.staff&&!+x.paid&&!+x.onsite;}
+    if(!active(r)||r.date<kstToday())return;
+    var pairs=SG.rows.filter(function(x){return active(x)&&["日本/日本","日本/일본","일본","日本","japan","jp"].includes(key(x.nat))&&String(x.email||"").trim().toLowerCase()!==String(r.email||"").trim().toLowerCase()&&x.date===r.date&&x.referral_role==='guest'&&x.id!==r.id&&key(x.name)===key(r.referral_partner)&&key(x.referral_partner)===key(r.name);});
+    if(pairs.length!==1){box.textContent+=pairs.length?' · 동명이인 확인 필요':' · 상대 신청 확인 필요';return;}
+    var x=pairs[0],b=document.createElement('button');b.type='button';b.textContent='두 명 음료 무료 승인';
+    b.onclick=function(){
+      if(!confirm(r.date+' · '+r.name+' / '+x.name+' 두 분의 음료비 면제를 승인하고 안내 메일을 보낼까요?'))return;
+      b.disabled=true;
+      apiPost({action:'referral_approve',token:ADMIN.token,id:r.id,partner_id:x.id}).then(function(d){
+        if(!d||!d.ok)throw Error('conflict');
+        if(d.already)alert("이미 승인된 소개입니다.");else if(d.mail_failed)alert('승인 완료 · 안내 메일 '+d.mail_failed+'건 발송 실패');else if(d.mail_sent===2)alert("승인 완료 · 두 분께 안내 메일을 보냈습니다.");
+        blAfterChange();
+      }).catch(function(){b.disabled=false;alert('승인 결과를 확인하지 못했습니다. 명단을 새로고침하고 두 분의 신청 상태를 확인해 주세요.');});
+    };
+    box.appendChild(b);
+  }
   function sgRow(r){
     var row = document.createElement('div'); row.className = 'sg-row' + (+r.waitlisted===1 ? ' waitlisted' : '');
     SG_COLS.forEach(function(c){
@@ -1772,15 +1796,17 @@
       refundBtn.hidden=!refundSupported||refundBtn.dataset.refundReady!=='yes';
       cb.checked = +r.paid === 1;
       cb.disabled = +r.waitlisted === 1;
-      pt.textContent = +r.paid === 1 ? '입금' : '미입금';
+      pt.textContent = friendState(r)||(+r.paid === 1 ? '입금' : '미입금');
       pay.classList.toggle('on', +r.paid === 1);
       onsite.classList.toggle('on', +r.onsite === 1);
       onsite.textContent = +r.onsite === 1 ? '현장결제 승인됨' : '현장결제 승인';
       onsite.title = '현장결제 허용 여부입니다. 실제 현금 수납 상태는 아닙니다.';
       onsite.disabled = +r.waitlisted === 1;
+      if(friendState(r)){cb.disabled=true;onsite.disabled=true;}
       paintRemindBtn();
     }
     paintPaymentState();
+    friendPair(row,r);
 
     cb.addEventListener('change', function(){
       var v = cb.checked ? 1 : 0;
@@ -1840,7 +1866,7 @@
     });
     att.appendChild(acb); att.appendChild(at); row.appendChild(att);
 
-    if (+r.staff !== 1 && +r.paid !== 1 && +r.onsite !== 1 && +r.attended !== 1) {
+    if (!friendState(r) && +r.staff !== 1 && +r.paid !== 1 && +r.onsite !== 1 && +r.attended !== 1) {
       var unpBtn = document.createElement('button');
       unpBtn.type = 'button'; unpBtn.className = 'sg-unp-btn'; unpBtn.textContent = '미입금 취소';
       unpBtn.title = '입금 없이 취소한 신청 — 지우지 않고 기록으로 남깁니다';
@@ -1915,7 +1941,7 @@
       info.appendChild(n);info.appendChild(meta);
       var pay=document.createElement('span');
       pay.className='checkin-pay'+((+r.staff===1||+r.paid===1)?' ok':(+r.onsite===1?' onsite':''));
-      pay.textContent=(+r.staff===1?'스탭':(+r.paid===1?'입금':(+r.onsite===1?'현장결제 승인':'미입금')));
+      pay.textContent=friendState(r)||(+r.staff===1?'스탭':(+r.paid===1?'입금':(+r.onsite===1?'현장결제 승인':'미입금')));
       var go=document.createElement('button');go.type='button';go.className='checkin-go';
       go.textContent=+r.attended===1?'출석 완료':'출석 체크';
       go.addEventListener('click',function(){
@@ -2108,6 +2134,7 @@
     ckPaint();
   }
   function ckPay(r){
+    if(friendState(r))return ['referral',friendState(r)];
     if (+r.staff === 1) return ['staff', ckT('payStaff')];
     if (+r.paid === 1) return ['paid', ckT('payPaid')];
     if (+r.onsite === 1) return ['onsite', ckT('payOnsite')];
@@ -2504,7 +2531,7 @@
       /* 기한 후 취소 · 무단 불참으로 표시한 사람은 자리 배정에서 뺍니다 (2026-10-10) */
       if (r.absence) return false;
       if (!paidOnly) return true;
-      return +r.staff===1 || +r.paid===1 || +r.onsite===1;
+      return r.referral_state==='approved'||+r.staff===1 || +r.paid===1 || +r.onsite===1;
     });
   }
 
@@ -3701,7 +3728,7 @@
           r.name || '',
           r.nat || '',
           SG_DRINK[r.drink] || '',
-          (+r.paid === 1 ? '입금' : (+r.onsite === 1 ? '현장지불' : '미입금')),
+          friendState(r)||(+r.paid === 1 ? '입금' : (+r.onsite === 1 ? '현장지불' : '미입금')),
           r.memo || '',
           (+r.attended === 1 ? '✓' : (r.absence ? '불참' : ''))
         ].map(csvQuote).join(','));
@@ -3799,7 +3826,7 @@
     var lines = [head.map(q).join(',')];
     rows.forEach(function(r){
       lines.push([r.date, (+r.staff === 1 ? '스탭' : '참가자'), r.name, r.nat, r.email,
-        SG_DRINK[r.drink] || '', (+r.paid === 1 ? '입금' : (+r.onsite === 1 ? '현장지불' : '미입금')),
+        SG_DRINK[r.drink] || '', friendState(r)||(+r.paid === 1 ? '입금' : (+r.onsite === 1 ? '현장지불' : '미입금')),
         (+r.attended === 1 ? '출석' : '미출석'), (isRefund(r)?'환불 완료':(ABS_LABEL[r.absence] || '')), ((isUnp(r)||isRefund(r)) ? (+r.late_count || 0) + (+r.noshow_count || 0) : absPrev(r) + (r.absence ? 1 : 0)), (+r.unpaid_count || 0), (BL_LABEL[r.black] || ''), r.sns, r.src, r.memo,
         new Date(r.createdAt).toLocaleString('ko-KR')].map(q).join(','));
     });
@@ -3914,7 +3941,7 @@
 
   function remindIsJa(r){ return /日本|일본|japan/i.test(String(r.nat || '')); }
   function remindEligible(r){
-    return !isRefund(r)&&!isUnp(r)&&+r.staff !== 1 && +r.waitlisted !== 1 && +r.paid !== 1 && +r.onsite !== 1 &&
+    return !friendState(r)&&!isRefund(r)&&!isUnp(r)&&+r.staff !== 1 && +r.waitlisted !== 1 && +r.paid !== 1 && +r.onsite !== 1 &&
       /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(r.email || '').trim()) &&
       /^\d{4}-\d{2}-\d{2}$/.test(String(r.date || '')) && r.date >= kstToday();
   }

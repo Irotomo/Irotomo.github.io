@@ -3952,6 +3952,21 @@ body.admin-on dialog.iro-chat-window .iro-chat-close:focus-visible{outline-color
 }
 
 </style>
+<style>
+#friend-offer[hidden],#friend-card[hidden],#friend-pair[hidden],#apply-form.friend-live .referral-hint{display:none!important}
+#friend-offer,#friend-card,.sg-friend{grid-column:1/-1;min-width:0;border:1px solid #b4dacc;border-radius:14px;background:#eff9f3;color:#164f41;text-align:left;line-height:1.55;overflow-wrap:anywhere}
+#friend-offer{display:flex;padding:12px 14px;align-items:center;gap:12px;margin-top:12px;text-decoration:none;font-size:14px}
+#friend-offer:after{content:"→";margin-left:auto;font-size:22px}
+#friend-offer:hover{background:#def3e8}
+#friend-card{padding:16px;font-size:14px}
+#friend-card label{display:block;margin-bottom:6px;font-size:15px;font-weight:700;color:#173551}
+#friend-card p{margin:8px 0 0;color:#235849;font-size:14px}
+#friend-card :is(select,input){width:100%;min-width:0;background:#fff;color:#173551;font-size:16px;min-height:48px;border:1px solid #88aca3;border-radius:9px;padding:8px}
+#friend-pair{margin-top:14px}
+#friend-offer:focus-visible,#friend-card :focus-visible{outline:3px solid #237383;outline-offset:3px}
+.sg-row .sg-friend{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px;font-size:14px}
+.sg-row .sg-friend button{min-height:44px;color:white;background:#125f4b;border:0;border-radius:9px;padding:6px 12px;cursor:pointer}
+</style>
 </head>
 <body data-lang="ja">
 
@@ -4063,6 +4078,10 @@ body.admin-on dialog.iro-chat-window .iro-chat-close:focus-visible{outline-color
             <a class="btn btn-gold ko seat-link next-seat-link" href="seat.html">좌석 확인</a>
             <a class="btn btn-gold ja seat-link next-seat-link" href="seat.html">席の確認</a>
           </div>
+          <a id="friend-offer" href="#apply" hidden>
+            <span class="ko"><b>일본인 친구와 함께 오세요</b><br>소개 신청 승인 시 두 분 모두 음료 1잔 무료</span>
+            <span class="ja"><b>日本人のお友達をご紹介ください</b><br>紹介特典の承認後、お二人ともドリンク1杯無料</span>
+          </a>
         </div>
         <div class="hero-proof">
           <p class="hero-stat"><span class="ko" data-c="c89">지난주에는 일본인 {ja}명 · 한국인 {ko}명이 함께했습니다</span><span class="ja" data-c="c89">先週は日本人{ja}名・韓国人{ko}名の方にご参加いただきました</span></p>
@@ -4456,6 +4475,19 @@ body.admin-on dialog.iro-chat-window .iro-chat-close:focus-visible{outline-color
               <option value="grape"></option>
             </select>
           </div>
+<div id="friend-card" hidden>
+<label for="friend-role"><span class="ko">일본인 친구 소개 혜택 (선택)</span><span class="ja">日本人のお友達紹介特典（任意）</span></label>
+<select id="friend-role" disabled aria-describedby="friend-help">
+<option value="" data-ko="신청 안 함" data-ja="利用しない">신청 안 함</option>
+<option value="host" data-ko="일본인 친구를 초대했어요" data-ja="日本人の友達を招待しました">일본인 친구를 초대했어요</option>
+<option value="guest" disabled hidden data-ko="초대받았어요 (일본 국적)" data-ja="招待されました（日本国籍の方）">초대받았어요 (일본 국적)</option>
+</select>
+<p id="friend-help"><span class="ko">초대받는 분은 일본 국적이어야 해요. 두 분이 같은 날짜로 각각 신청하고 서로의 신청 이름을 적어 주세요. 운영자 승인 후 두 분 모두 음료 1잔이 무료예요. 참가비는 별도입니다.</span><span class="ja">招待される方は日本国籍の方が対象です。お二人が同じ日程にそれぞれ申し込み、お互いの申込名をご入力ください。運営の承認後、お二人ともドリンク1杯が無料になります。参加費は対象外です。</span></p>
+<div id="friend-pair" hidden>
+<label for="friend-name"><span class="ko">상대방 신청 이름</span><span class="ja">お相手のお申し込み時のお名前</span></label>
+<input id="friend-name" type="text" autocomplete="off" maxlength="60" pattern=".*\S.*" disabled>
+<p><span class="ko">운영자 확인 전에는 음료비를 입금하지 마세요.</span><span class="ja">運営からのご案内が届くまで、ドリンク代のお振り込みはお待ちください。</span></p>
+</div></div>
 <details class="optional-fields" id="optional-fields">
  <summary><span class="ko">지인 소개·추가 요청 (선택)</span><span class="ja">ご紹介・ご要望など（任意）</span></summary>
  <div class="optional-fields-body">
@@ -5616,11 +5648,30 @@ window.IROLANG = (function(){
   renderGallery();
   refreshLatestGallery();
   setTimeout(function(){ track(''); }, 900);
+  var friendRole=document.getElementById('friend-role'),friendName=document.getElementById('friend-name'),friendNat=document.getElementById('f-nat');
+  function syncFriend(){
+    var jp=friendNat.value==='日本 / 일본';
+    friendRole.options[2].disabled=friendRole.options[2].hidden=!jp;
+    if(!jp&&friendRole.value==='guest')friendRole.value='';
+    var use=!friendRole.disabled&&!!friendRole.value;
+    friendName.disabled=document.getElementById('friend-pair').hidden=!use;
+    friendName.required=use;
+    if(!use)friendName.value='';
+  }
+  friendRole.addEventListener('change',syncFriend);
+  friendNat.addEventListener('change',syncFriend);
+  friendRole.form.addEventListener('reset',function(){setTimeout(syncFriend,0);});
   fetch(API + '?action=content&t=' + Date.now(), { redirect:'follow' })
     .then(function(r){ return r.json(); })
     .then(function(d){
       if (!d || !d.ok) throw new Error('content');
       if (d.content) applyContent(d.content);
+      if(d.referral_v1===true){
+        friendRole.disabled=document.getElementById('friend-offer').hidden=document.getElementById('friend-card').hidden=false;
+        friendRole.form.classList.add('friend-live');
+        document.querySelector('#optional-fields summary').innerHTML='<span class="ko">추가 요청·SNS (선택)</span><span class="ja">ご要望・SNS（任意）</span>';
+        syncFriend();
+      }
       if (d.logo) LOGO = d.logo;                 /* 예전 방식(시트 저장)도 계속 지원 */
       if (d.logoId) LOGO_ID = d.logoId;
       if (d.logoAr) LOGO_AR = d.logoAr;
@@ -5669,6 +5720,7 @@ window.IROLANG = (function(){
         if (datePick) datePick.focus();
         return;
       }
+      syncFriend();
       if (!form.checkValidity()) {
         form.reportValidity();
         return;
@@ -5682,6 +5734,8 @@ window.IROLANG = (function(){
         headers:{'Content-Type':'text/plain;charset=utf-8'},
         body: JSON.stringify({
           action:'signup',
+          referral_role:friendRole.disabled||!friendRole.value?undefined:friendRole.value,
+          referral_partner:friendName.disabled?undefined:friendName.value.trim(),
           name: val('f-name'), nat: val('f-nat'),  email: val('f-mail'),
           date: val('f-date'), sns: val('f-sns'),  src:  val('f-src'),
           drink: val('f-drink'), memo: val('f-msg')
@@ -5711,6 +5765,9 @@ window.IROLANG = (function(){
           if (dt) dt.innerHTML='<span class="ko">대기 신청이 접수되었습니다</span><span class="ja">キャンセル待ちとして受け付けました</span>';
           if (dd) dd.innerHTML='<span class="ko">현재 정원이 마감되어 <b>대기자로 접수</b>되었습니다. 지금은 입금하지 않으셔도 됩니다. 참가 자리가 생기면 이메일로 다시 안내드립니다.</span><span class="ja">現在定員に達しているため、<b>キャンセル待ち</b>として受け付けました。現時点でのお振込みは不要です。お席をご用意できましたらメールでご案内します。</span>';
         }
+        if(!d.waitlisted&&d.referral_state==='pending'){done.dataset.friend='pending';
+          dd.innerHTML='<span class="ko">소개 혜택을 확인 중이며 참가는 아직 확정되지 않았습니다. <b>운영자 안내 전까지 입금하지 마세요.</b></span><span class="ja">紹介特典を確認中です。ご参加はまだ確定していません。<b>運営からのご案内が届くまで、お振り込みはお待ちください。</b></span>';
+        }
         done.classList.add('show');
         done.focus({preventScroll:true});
         done.scrollIntoView({block:'center'});
@@ -5720,6 +5777,8 @@ window.IROLANG = (function(){
         var code = (err && err.message) || '';
         /* 서버가 돌려준 사유를 사람이 읽는 말로 바꿔 줍니다 */
         var MSG = {
+          referral_invalid:ja?'国籍と紹介特典の入力内容をご確認ください。':'국적과 소개 혜택 입력 내용을 확인해 주세요.',
+          referral_off:ja?'紹介特典の受付は終了しました。再読み込みしてください。':'소개 혜택 접수가 종료되었습니다. 새로고침해 주세요.',
           closed:   ja ? 'この回はお申し込みを締め切りました。次の回をお選びください。'
                        : '이 회차는 신청이 마감되었습니다. 다음 회차를 선택해 주세요.',
           no_drink: ja ? 'お飲み物をお選びください。' : '음료를 선택해 주세요.',
@@ -5790,7 +5849,7 @@ window.IROLANG = (function(){
     ADMIN_JS.wait.push(then);
     if (ADMIN_JS.state === 1) return;
     ADMIN_JS.state = 1;
-    fetch('admin-tools.js?v=20261214-inbox-motion', { cache: 'no-cache' })
+    fetch('admin-tools.js?v=friend-v1', { cache: 'no-cache' })
       .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
       .then(function(src){
         adminEval(src);
@@ -6515,7 +6574,7 @@ document.getElementById('mobile-top').addEventListener('click',function(){
   var waiting=title&&/대기|キャンセル待ち/.test(title.textContent);
   if(box){box.remove();box=null;}
   if(icsUrl){URL.revokeObjectURL(icsUrl);icsUrl=null;}
-  if(!m||waiting)return;
+  if(!m||waiting||done.dataset.friend==='pending')return;
   var t=times(),start=utc(m[1],t[0],t[1]),end=utc(m[1],t[2],t[3]);
   var addr='서울 영등포구 국제금융로8길 31, SK증권빌딩 1층';
   var tk='이로토모 한일교류회',tj='いろとも 日韓交流会';
