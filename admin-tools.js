@@ -164,12 +164,33 @@
     if(!inboxRail||window.matchMedia('(prefers-reduced-motion: reduce)').matches)inboxFinishClose();
     else inboxHideTimer=setTimeout(inboxFinishClose,460);
   }
+  var alertClearBusy=false;
+  function inboxClearButton(kind,actions){
+    var s=inboxKinds[kind];
+    if(kind!=='alert'||!s.canClear||!s.rows.length)return;
+    var button=inboxButton('비우기',function(){
+      if(alertClearBusy||!confirm('알림함의 기존 알림을 전부 숨길까요? 신청 내역·비공개 문의는 그대로 두고, 이후 새 알림은 다시 표시합니다.'))return;
+      alertClearBusy=true;button.disabled=true;
+      var token=ADMIN.token;
+      apiPost({action:'admin_alert_clear',token:token,confirmed:true}).then(function(d){
+        if(!d||!d.ok)throw Error('clear');
+        if(ADMIN.token!==token)return;
+        s.rows=[];s.offset=0;inboxSelected='';
+        inboxFetch('alert',inboxCurrent!=='alert');
+      }).catch(function(){if(ADMIN.token===token)alert('알림함을 비우지 못했습니다. 다시 시도해 주세요.');})
+        .finally(function(){alertClearBusy=false;button.disabled=false;});
+    });
+    button.disabled=alertClearBusy;
+    button.title='목록에 보이는 것뿐 아니라 기존 알림 전체를 숨깁니다';
+    actions.appendChild(button);
+  }
   function inboxHeading(kind) {
     var s=inboxKinds[kind], header=inboxEl('header','iro-inbox-head'), section=inboxEl('div','iro-inbox-title'), actions=inboxEl('div','iro-inbox-buttons');
     var h=inboxEl('h2','',s.label);h.id='iro-inbox-title';section.appendChild(h);
     section.appendChild(inboxEl('p','',inboxFull?'전체 목록 · 최신순':(kind==='iq'?'최근 접수 5건 · 일반 방문자에게 보이지 않아요.':'최근 주요 알림 5건')));
     
     actions.appendChild(inboxButton('새로고침',function(){inboxFetch(kind,false);}));
+    inboxClearButton(kind,actions);
 
     header.append(section,actions);
     if(kind==='alert'&&inboxFull){
@@ -258,6 +279,7 @@
     title.id='iro-inbox-title';
     var actions=inboxEl('div','iro-inbox-buttons');
     actions.append(inboxButton('전체 보기',function(){inboxShowDetail(kind,'',true);}),inboxButton('접기',inboxClose));
+    inboxClearButton(kind,actions);
     h.append(title,actions);inbox.replaceChildren(h);
     if(s.loading||s.err||!s.rows.length){inbox.appendChild(inboxEl('p','iro-inbox-status',s.loading?'불러오는 중…':s.err?'내역을 불러오지 못했어요.':'새로 표시할 내역이 없어요.'));if(s.err)inbox.appendChild(inboxButton('다시 불러오기',function(){inboxFetch(kind,false);}));return;}
     var list=inboxEl('ul','iro-inbox-list'), choice=s.rows.slice(0,5);
@@ -355,7 +377,7 @@
         if(!d||!d.ok)throw Error('list');
         var n=Number(d.unread)||0;s.button.textContent=s.label+(n>0?' ('+(n>99?'99+':n)+')':'');
         if(countOnly||inboxCurrent!==kind)return;
-        s.loading=false;s.err=false;s.more=!!d.more;s.rules=d.canFilterImportant===true;s.rows=Array.isArray(d.rows)?d.rows:[];inboxRender(kind);
+        s.loading=false;s.err=false;s.more=!!d.more;s.rules=d.canFilterImportant===true;s.canClear=d.canClearAlerts===true;s.rows=Array.isArray(d.rows)?d.rows:[];inboxRender(kind);
       }).catch(function(){
         if(!countOnly&&seq===s.seq&&inboxCurrent===kind){s.loading=false;s.err=true;inboxRender(kind);}
       });
