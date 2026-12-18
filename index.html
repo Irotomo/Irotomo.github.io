@@ -3973,6 +3973,37 @@ body.admin-on dialog.iro-chat-window .iro-chat-close:focus-visible{outline-color
   body:not(.admin-on) #top #hero-visual.has-hero{display:none!important}
   body:not(.admin-on) #top .hero .hero-grid{grid-template-areas:"copy"!important}
 }
+/* Irotomo desktop admin only: no public, mobile, or Worker changes. */
+@media (min-width: 901px) {
+  body.admin-on #admin-bar{gap:12px;padding:10px 22px;border-bottom:1px solid #ffffff26}
+  body.admin-on #admin-bar > .t{font-size:13px;letter-spacing:0}
+  body.admin-on #admin-bar > .d{min-width:0;font-size:12px}
+  body.admin-on #admin-bar > .sp{gap:6px;align-items:center}
+  body.admin-on #admin-bar > .sp > button{min-height:34px;padding:0 11px;border-radius:8px;font-size:12px}
+  body.admin-on #admin-bar > .sp > #adm-reset{margin-left:7px}
+  body.admin-on #admin-bar #iro-admin-inbox{width:min(440px,calc(100% - 24px));margin-inline-start:clamp(12px,var(--iro-anchor-x,12px),calc(100% - 452px));margin-block-end:14px;padding:0;border-radius:12px;overflow:auto;max-height:55dvh}
+  body.admin-on #admin-bar #iro-admin-inbox .iro-inbox-head{padding:11px 13px;background:var(--canvas,#fbfaf7)}
+  body.admin-on #admin-bar #iro-admin-inbox .iro-inbox-list{max-height:40dvh}
+  body.admin-on #admin-bar #iro-admin-inbox .iro-inbox-row{padding:10px 13px}
+  body.admin-on :is(#adm-signups .sign-card,#adm-stats .stats-card){border:1px solid var(--line);border-radius:16px;background:var(--canvas,#fbfaf7);box-shadow:0 20px 65px #141b2e35}
+  body.admin-on #adm-signups .sign-card{width:min(1180px,calc(100vw - 48px));height:min(820px,90dvh);max-height:90dvh;padding:0;overflow:hidden}
+  body.admin-on #adm-signups .stats-head{display:grid;grid-template-columns:1fr auto;gap:12px;padding:17px 22px 0;margin:0;background:var(--card,#fff);border-bottom:1px solid var(--line)}
+  body.admin-on #adm-signups .stats-head h3{font-size:19px;color:var(--navy)}
+  body.admin-on #adm-signups .stats-head .x{grid-area:1/2;margin:0;border:1px solid var(--line);border-radius:8px}
+  body.admin-on #adm-signups .sg-tabs{grid-column:1/-1;display:flex;gap:4px;flex-wrap:wrap;padding:0;margin:0;background:transparent}
+  body.admin-on #adm-signups .sg-tabs button{padding:9px 12px;min-height:38px;color:var(--muted);box-shadow:none;border-radius:7px 7px 0 0;border-bottom:2px solid transparent;white-space:nowrap}
+  body.admin-on #adm-signups .sg-tabs button:hover{background:var(--brand-tint,#f5f0e5);color:var(--navy)}
+  body.admin-on #adm-signups .sg-tabs button[aria-pressed="true"]{background:var(--brand-tint,#f5f0e5);color:var(--navy);border-bottom-color:var(--gold)}
+  body.admin-on #adm-signups .sg-pane{padding:16px 22px;overflow:auto}
+  body.admin-on #adm-signups .sg-pane[data-p="list"]{overflow:hidden}
+  body.admin-on #adm-signups .sg-tools{gap:7px;padding:0 0 12px;margin-bottom:6px;border-bottom:1px solid var(--line)}
+  body.admin-on #adm-signups .sg-tools input{flex:1 1 200px;min-width:160px}
+  body.admin-on #adm-signups .sg-tools .st-range{margin-left:0}
+  body.admin-on #adm-signups :is(.sg-tools input,.sg-tools select,.sg-tools button,.sg-tools a:not([hidden]),.ops-toolbar button){min-height:34px;border-radius:8px}
+  body.admin-on #adm-signups .ops-toolbar h4{font-size:16px;color:var(--navy)}
+  body.admin-on #adm-signups .ops-toolbar{margin:0 0 12px}
+  body.admin-on :is(#admin-bar,#adm-signups,#adm-stats,dialog.iro-chat-window) :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+}
 </style>
 </head>
 <body data-lang="ja">
