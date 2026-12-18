@@ -2865,6 +2865,11 @@ main .hero-proof .hero-stat{border-top:0}
 }
 </style>
 <style id="seats-calendar-0924">
+/* 모바일 일반 화면: 첫 화면 대표 이미지 숨김 (사진은 아래 갤러리에서 보여줌). PC·관리자는 그대로 */
+@media (max-width:960px){
+  body:not(.admin-on) .hero-logo.has-hero{display:none!important}
+}
+
 /* 다음 모임 카드: 남은 자리 */
 .seats-left{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:13.5px;font-weight:600;color:#2F6B4F}
 .seats-left::before{content:'';width:7px;height:7px;border-radius:50%;background:#3FA36F;flex:none}
