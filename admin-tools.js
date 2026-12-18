@@ -51,9 +51,10 @@
   $a('adm-pw').addEventListener('keydown', function(e){ if (e.key === 'Enter') tryLogin(); });
 
   /* 배포된 스크립트가 최신인지 확인 — 사진 업로드가 안 될 때 원인이 바로 보이도록 */
-  var refundSupported=false;
+  var refundSupported=false, cancelNoticeSupported=false;
   function updateRefundCapability(d){
     refundSupported=!!(d&&d.ok&&Array.isArray(d.actions)&&d.actions.indexOf('signup_refund')!==-1);
+    cancelNoticeSupported=!!(d&&d.ok&&Array.isArray(d.actions)&&d.actions.indexOf('signup_cancel_notice')!==-1);
     var body=$a('sg-body');
     if(body){
       Array.prototype.forEach.call(body.querySelectorAll('[data-refund-ready]'),function(el){
@@ -1812,7 +1813,7 @@
       rm.textContent = +r.remind_n > 0 ? ('독촉 다시 · ' + r.remind_n + '회') : '독촉 메일';
       rm.title = +r.remind_n > 0 ? ('마지막 발송 ' + sgCreatedText(r.remind_at)) : '미입금 안내 메일 보내기';
     }
-    var refundBtn=inboxButton('환불 완료',function(){changeRefund(r,'archive',refundBtn);},'unp-back');
+    var refundBtn=inboxButton('환불 후 취소',function(){changeRefund(r,'archive',refundBtn);},'unp-back');
     function paintPaymentState(){
       refundBtn.dataset.refundReady=(+r.paid===1&&+r.waitlisted!==1&&+r.staff!==1)?'yes':'no';
       refundBtn.hidden=!refundSupported||refundBtn.dataset.refundReady!=='yes';
@@ -2025,17 +2026,28 @@
       return !SG.q || SG_COLS.some(function(c){return String(r[c[0]]||'').toLowerCase().includes(SG.q);});
     });
   }
+  function cancelMailFeedback(d){
+    if(d.mail===true)return alert('취소를 기록했고 안내 메일을 발송했습니다.');
+    if(d.already)return alert('이미 환불 후 취소된 신청입니다. 메일을 다시 보내지 않았습니다.');
+    alert(d.mail_reason==='no_email'
+      ?'취소는 기록했지만 유효한 이메일 주소가 없어 안내 메일을 보내지 못했습니다.'
+      :'취소는 기록했지만 안내 메일 발송을 확인하지 못했습니다. 같은 버튼을 다시 누르지 말고 발송 기록을 확인해 주세요.');
+  }
   function changeRefund(r,mode,b){
     if(!refundSupported)return;
+    var notify=mode==='archive'&&cancelNoticeSupported;
     var question=mode==='archive'
-      ? '실제로 환불을 끝냈나요? 신청을 환불 기록으로 옮기고 명단·정원·자리 배정에서 제외합니다. 송금이나 메일은 하지 않습니다.'
+      ? '실제로 환불을 끝냈나요? 신청을 취소합니다. 이 버튼은 송금하지 않습니다. '+(notify?'참가자에게 환불·취소 안내 메일을 보냅니다.':'현재 서버에서는 안내 메일을 보내지 않습니다.')
       : '환불한 신청을 미입금 상태로 복구할까요? 전에 배정된 자리와 출석은 되살리지 않으며, 메일은 보내지 않습니다.';
     if(!confirm((r.name||'신청')+' · '+question))return;
     b.disabled=true;
-    apiPost({action:'signup_refund',token:ADMIN.token,id:r.id,mode:mode}).then(function(d){
+    var request=notify ? {action:'signup_cancel_notice',token:ADMIN.token,id:r.id,reason:'refund'}
+                       : {action:'signup_refund',token:ADMIN.token,id:r.id,mode:mode};
+    apiPost(request).then(function(d){
       if(!d||!d.ok)throw Error(d&&d.error||'fail');
       if(SEAT.result&&SEAT.result.date===r.date){SEAT.result=null;seatPaint();}
       blAfterChange();
+      if(notify)cancelMailFeedback(d);
     }).catch(function(e){
       b.disabled=false;
       alert(({past:'지난 모임의 신청은 복구할 수 없습니다.',restore_conflict:'같은 이메일로 신청이 있거나 정원이 찼습니다. 명단을 확인해 주세요.',not_paid:'입금이 기록된 일반 신청만 환불 완료로 처리할 수 있습니다.'})[e.message]||'환불 상태를 변경하지 못했습니다. 명단 새로고침 후 다시 시도해 주세요.');
@@ -2063,9 +2075,13 @@
     SG.rows = rows.filter(function(r){ return !isUnp(r)&&!isRefund(r); });
   }
   function unpSave(r, v){
-    return apiPost({ action:'signup_save', token: ADMIN.token, id: r.id, absence: v }).then(function(d){
+    var notify=!!v&&cancelNoticeSupported;
+    var request=notify ? {action:'signup_cancel_notice',token:ADMIN.token,id:r.id,reason:v}
+                       : {action:'signup_save',token:ADMIN.token,id:r.id,absence:v};
+    return apiPost(request).then(function(d){
       if (!d || !d.ok) throw new Error((d && d.error) || 'fail');
       blAfterChange();   /* 같은 사람의 다른 날짜 누적 횟수도 바뀌므로 명단을 다시 받습니다 */
+      if(notify)cancelMailFeedback(d);
     });
   }
   function unpClose(){ var o = $a('unp-dlg'); if (o) o.remove(); }
@@ -2078,12 +2094,13 @@
       + '<button type="button" class="unp-opt" data-v="unpaid"><b>본인이 취소 연락</b><small>입금 전에 못 온다고 알려 온 경우</small></button>'
       + '<button type="button" class="unp-opt" data-v="unpaid_drop"><b>연락 없음 · 운영자가 정리</b><small>안내(독촉)에도 입금 · 답이 없는 경우</small></button>'
       + '<button type="button" class="unp-x">닫기</button></div>';
+    o.querySelector('.unp-d').textContent += cancelNoticeSupported ? ' 참가자에게 선택한 사유로 안내 메일을 보냅니다.' : ' 현재 서버에서는 안내 메일을 보내지 않습니다.';
     o.querySelector('.unp-t').textContent = (r.name || '이 신청') + ' — 미입금 취소';
     o.addEventListener('click', function(e){
       if (e.target === o || e.target.closest('.unp-x')) return unpClose();
       var b = e.target.closest('.unp-opt'); if (!b) return;
       o.querySelectorAll('button').forEach(function(x){ x.disabled = true; });
-      unpSave(r, b.getAttribute('data-v')).then(unpClose).catch(function(er){ unpClose(); alert('저장하지 못했습니다. (' + er.message + ')'); });
+      unpSave(r, b.getAttribute('data-v')).then(unpClose).catch(function(er){ unpClose(); alert(er.message==='state_changed'?'이미 취소됐거나 신청·결제 상태가 바뀌었습니다. 명단을 새로고침해 주세요.':'저장 결과를 확인하지 못했습니다. 다시 누르기 전에 명단을 새로고침해 주세요.'); });
     });
     document.body.appendChild(o);
   }
