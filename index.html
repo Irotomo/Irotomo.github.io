@@ -3968,6 +3968,12 @@ body.admin-on dialog.iro-chat-window .iro-chat-close:focus-visible{outline-color
 .sg-row .sg-friend button{min-height:44px;color:white;background:#125f4b;border:0;border-radius:9px;padding:6px 12px;cursor:pointer}
 </style>
 <link rel="stylesheet" href="iro-ui-20261217b.css">
+<style id="mobile-hero-visibility">
+@media(max-width:960px){
+  body:not(.admin-on) #top #hero-visual.has-hero{display:none!important}
+  body:not(.admin-on) #top .hero .hero-grid{grid-template-areas:"copy"!important}
+}
+</style>
 </head>
 <body data-lang="ja">
 
