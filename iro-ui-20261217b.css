@@ -115,3 +115,17 @@ body:not(.admin-on) #top #hero-visual.has-hero::before,body:not(.admin-on) #top 
   #friend-offer::after{display:none}
   #friend-offer .friend-copy em{display:block}
 }
+
+/* Keep the next session in view on phones without shrinking hit areas. */
+@media(max-width:520px){
+  body:not(.admin-on) #top .hero .hero-grid{padding-block:14px}
+  body:not(.admin-on) #top .hero .hero-bottom{margin-top:10px!important}
+  body:not(.admin-on) #top .hero-bottom #next-meeting{padding:12px 14px!important}
+  body:not(.admin-on) #top #next-meeting .eyebrow{margin-bottom:4px;letter-spacing:-.015em}
+  body:not(.admin-on) #top #next-meeting-date{letter-spacing:-.045em;line-height:1.22!important}
+  body:not(.admin-on) #top #next-meeting-time{letter-spacing:0;margin:3px 0 4px!important}
+  body:not(.admin-on) #top #next-meeting .next-price{margin-bottom:9px!important;line-height:1.5!important;letter-spacing:-.012em}
+  body:not(.admin-on) #top #next-meeting .next-actions{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important}
+  body:not(.admin-on) #top #next-meeting .next-actions :is(#next-meeting-apply,.hero-photo-link){min-height:44px!important;padding:7px 8px!important;letter-spacing:-.015em}
+  body:not(.admin-on) #top #next-meeting .next-actions #next-meeting-apply[hidden]+.hero-photo-link{grid-column:1/-1}
+}
