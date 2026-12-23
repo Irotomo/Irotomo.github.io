@@ -51,12 +51,14 @@
   $a('adm-pw').addEventListener('keydown', function(e){ if (e.key === 'Enter') tryLogin(); });
 
   /* 배포된 스크립트가 최신인지 확인 — 사진 업로드가 안 될 때 원인이 바로 보이도록 */
-  var refundSupported=false, cancelNoticeSupported=false;
+  var refundSupported=false, cancelNoticeSupported=false, referralManualSupported=false;
   function updateRefundCapability(d){
     refundSupported=!!(d&&d.ok&&Array.isArray(d.actions)&&d.actions.indexOf('signup_refund')!==-1);
     cancelNoticeSupported=!!(d&&d.ok&&Array.isArray(d.actions)&&d.actions.indexOf('signup_cancel_notice')!==-1);
+    referralManualSupported=!!(d&&d.ok&&Array.isArray(d.actions)&&d.actions.includes('referral_manual')&&d.actions.includes('referral_clear'));
     var body=$a('sg-body');
     if(body){
+      body.querySelectorAll('[data-referral-manual]').forEach(function(el){el.style.display=referralManualSupported?'':'none';});
       Array.prototype.forEach.call(body.querySelectorAll('[data-refund-ready]'),function(el){
         el.hidden=!refundSupported||el.dataset.refundReady!=='yes';
       });
@@ -1629,6 +1631,57 @@
     };
     box.appendChild(b);
   }
+
+  function friendManualEligible(r){
+    return (!r.referral_state||r.referral_state==='pending')&&!r.absence&&!+r.waitlisted&&!+r.staff&&!+r.onsite&&!+r.attended&&r.date>=kstToday()&&String(r.email||'').includes('@');
+  }
+  function friendManual(row,r){
+    if(!friendManualEligible(r))return;
+    var b=document.createElement('button');b.type='button';b.className='sg-onsite';b.dataset.referralManual='yes';b.style.display=referralManualSupported?'':'none';b.textContent='소개 연결';
+    b.onclick=function(){
+      if(!referralManualSupported)return;
+      var panel=document.createElement('div');panel.className='sg-friend';
+      var info=document.createElement('span');info.textContent=r.name+' · '+r.date+' · 소개 상대 선택';panel.appendChild(info);
+      var role=document.createElement('select');role.setAttribute('aria-label','신청자의 소개 역할');
+      [['host','초대한 사람'],['guest','초대받은 사람']].forEach(function(z){var o=document.createElement('option');o.value=z[0];o.textContent=z[1];role.appendChild(o);});
+      role.value=r.referral_role==='guest'?'guest':'host';panel.appendChild(role);
+      var sel=document.createElement('select');sel.setAttribute('aria-label','같은 회차 소개 상대');sel.style.maxWidth='100%';panel.appendChild(sel);
+      function japanese(v){return ['日本/日本','日本/일본','일본','日本','japan','jp'].includes(String(v||'').normalize('NFKC').replace(/\s+/g,'').toLowerCase());}
+      function options(){
+        sel.replaceChildren();var z=document.createElement('option');z.value='';z.textContent='상대방 선택';sel.appendChild(z);
+        SG.rows.filter(function(x){return x.id!==r.id&&x.date===r.date&&friendManualEligible(x)&&String(x.email).trim().toLowerCase()!==String(r.email).trim().toLowerCase()&&(role.value==='guest'?japanese(r.nat):japanese(x.nat));}).forEach(function(x){
+          var o=document.createElement('option');o.value=x.id;o.textContent=x.name+' · '+x.email+' · '+(+x.paid?'입금':friendState(x)||'일반 신청');sel.appendChild(o);
+        });
+      }
+      role.onchange=options;options();
+      var yes=document.createElement('button');yes.type='button';yes.textContent='두 명 음료 무료 승인';panel.appendChild(yes);
+      var close=document.createElement('button');close.type='button';close.textContent='닫기';panel.appendChild(close);
+      close.onclick=function(){panel.remove();b.disabled=false;};
+      yes.onclick=function(){
+        var x=SG.rows.find(function(z){return z.id===sel.value;});if(!x)return alert('소개 상대를 선택해 주세요.');
+        var h=role.value==='host'?r:x,g=role.value==='host'?x:r;
+        var pay=[h,g].filter(function(z){return +z.paid===1;});
+        if(pay.length&&!confirm(pay.map(function(z){return z.name;}).join(', ')+' 님은 기존 입금 기록이 있습니다. 실제 음료비 환불을 이미 완료하셨나요?\n이 버튼은 송금하지 않습니다. 확인하면 기존 입금 기록을 음료 무료로 전환합니다.'))return;
+        if(!confirm(h.date+' · 초대한 사람: '+h.name+' / 초대받은 사람: '+g.name+'\n두 분에게 음료 무료 혜택을 적용하고 안내 메일을 보낼까요?'))return;
+        yes.disabled=true;close.disabled=true;
+        apiPost({action:'referral_manual',token:ADMIN.token,host_id:h.id,guest_id:g.id,refunded_ids:pay.map(function(z){return z.id;})}).then(function(d){
+          if(!d||!d.ok)throw new Error((d&&d.error)||'conflict');
+          alert(d.already?'이미 승인된 소개입니다.':d.mail_failed?'승인 완료 · 안내 메일 '+d.mail_failed+'건 발송 실패':'승인 완료 · 두 분께 안내 메일 발송');
+          blAfterChange();
+        }).catch(function(){yes.disabled=false;close.disabled=false;alert('소개 승인 결과를 확인하지 못했습니다. 명단을 새로고침해 주세요.');});
+      };
+      b.disabled=true;row.appendChild(panel);
+    };
+    row.appendChild(b);
+    if(r.referral_state==='pending'){
+      var clear=document.createElement('button');clear.type='button';clear.className='sg-onsite';clear.dataset.referralManual='yes';clear.style.display=referralManualSupported?'':'none';clear.textContent='소개 해제';
+      clear.onclick=function(){
+        if(!confirm(r.name+' 님의 소개 검토를 해제하고 일반 신청으로 전환할까요?\n신청·결제 기록은 유지하고 자동 메일은 보내지 않습니다.'))return;
+        clear.disabled=true;apiPost({action:'referral_clear',token:ADMIN.token,id:r.id}).then(function(d){if(!d||!d.ok)throw Error('conflict');blAfterChange();}).catch(function(){clear.disabled=false;alert('소개 해제 결과를 확인하지 못했습니다. 명단을 새로고침해 주세요.');});
+      };
+      row.appendChild(clear);
+    }
+  }
   function sgRow(r){
     var row = document.createElement('div'); row.className = 'sg-row' + (+r.waitlisted===1 ? ' waitlisted' : '');
     SG_COLS.forEach(function(c){
@@ -1815,8 +1868,8 @@
     }
     var refundBtn=inboxButton('환불 후 취소',function(){changeRefund(r,'archive',refundBtn);},'unp-back');
     function paintPaymentState(){
-      refundBtn.dataset.refundReady=(+r.paid===1&&+r.waitlisted!==1&&+r.staff!==1)?'yes':'no';
-      refundBtn.hidden=!refundSupported||refundBtn.dataset.refundReady!=='yes';
+      refundBtn.dataset.refundReady=(+r.paid===1&&+r.waitlisted!==1&&+r.staff!==1&&!friendState(r))?'yes':'no';
+      refundBtn.hidden=!refundSupported||refundBtn.dataset.refundReady!=='yes'||!!friendState(r);
       cb.checked = +r.paid === 1;
       cb.disabled = +r.waitlisted === 1;
       pt.textContent = friendState(r)||(+r.paid === 1 ? '입금' : '미입금');
@@ -1830,6 +1883,7 @@
     }
     paintPaymentState();
     friendPair(row,r);
+    friendManual(row,r);
 
     cb.addEventListener('change', function(){
       var v = cb.checked ? 1 : 0;
