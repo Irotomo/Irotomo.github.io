@@ -1700,6 +1700,7 @@
     return p;
   }
   function somoimControl(row,r){
+    if(sgNatCanonical(r.nat)==='日本 / 일본'||/^japan$/i.test(String(r.nat||'').trim()))return;
     var b=document.createElement('button');b.type='button';b.className='sg-onsite';b.dataset.somoimControl='yes';b.style.display=somoimSupported?'':'none';
     b.setAttribute('aria-label','소모임 신청 상태: '+(r.name||''));
     var state=somoimState(r);
