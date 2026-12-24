@@ -51,13 +51,15 @@
   $a('adm-pw').addEventListener('keydown', function(e){ if (e.key === 'Enter') tryLogin(); });
 
   /* 배포된 스크립트가 최신인지 확인 — 사진 업로드가 안 될 때 원인이 바로 보이도록 */
-  var refundSupported=false, cancelNoticeSupported=false, referralManualSupported=false;
+  var refundSupported=false, cancelNoticeSupported=false, referralManualSupported=false, somoimSupported=false;
   function updateRefundCapability(d){
     refundSupported=!!(d&&d.ok&&Array.isArray(d.actions)&&d.actions.indexOf('signup_refund')!==-1);
     cancelNoticeSupported=!!(d&&d.ok&&Array.isArray(d.actions)&&d.actions.indexOf('signup_cancel_notice')!==-1);
     referralManualSupported=!!(d&&d.ok&&Array.isArray(d.actions)&&d.actions.includes('referral_manual')&&d.actions.includes('referral_clear'));
+    somoimSupported=!!(d&&d.ok&&Array.isArray(d.actions)&&d.actions.includes('somoim_set'));
     var body=$a('sg-body');
     if(body){
+      body.querySelectorAll('[data-somoim-control]').forEach(function(el){el.style.display=somoimSupported?'':'none';});
       body.querySelectorAll('[data-referral-manual]').forEach(function(el){el.style.display=referralManualSupported?'':'none';});
       Array.prototype.forEach.call(body.querySelectorAll('[data-refund-ready]'),function(el){
         el.hidden=!refundSupported||el.dataset.refundReady!=='yes';
@@ -1403,6 +1405,7 @@
         }
       }
       wrap.appendChild(h);
+      wrap.appendChild(somoimSummary(list));
 
       /* 카페에 미리 알려주실 잔 수 */
       var tally = document.createElement('p');
@@ -1682,6 +1685,52 @@
       row.appendChild(clear);
     }
   }
+
+  /* Do not equate unmatched public thumbnails with an unregistered participant. */
+  var SOMOIM_LABELS={'':'미확인',candidate:'대조 후보',confirmed:'신청 확인',not_applied:'미신청 확인',exempt:'확인 제외'};
+  function somoimState(r){
+    if(+r.staff===1||+r.waitlisted===1||r.absence||(sgNatCanonical(r.nat)==='日本 / 일본'||/^japan$/i.test(String(r.nat||'').trim())))return 'exempt';
+    return ['candidate','confirmed','not_applied'].includes(r.somoim_status)?r.somoim_status:'';
+  }
+  function somoimSummary(list){
+    var p=document.createElement('p');p.className='sg-tally';p.dataset.somoimControl='yes';p.style.display=somoimSupported?'':'none';
+    var counts={'':0,candidate:0,confirmed:0,not_applied:0,exempt:0};
+    list.forEach(function(r){counts[somoimState(r)]++;});
+    p.textContent='소모임 · 확인 '+counts.confirmed+' · 후보 '+counts.candidate+' · 미확인 '+counts['']+' · 미신청 '+counts.not_applied+' · 제외 '+counts.exempt+'  |  운영진 전용 · 자동메일 없음';
+    return p;
+  }
+  function somoimControl(row,r){
+    var b=document.createElement('button');b.type='button';b.className='sg-onsite';b.dataset.somoimControl='yes';b.style.display=somoimSupported?'':'none';
+    b.setAttribute('aria-label','소모임 신청 상태: '+(r.name||''));
+    var state=somoimState(r);
+    b.textContent='소모임 · '+SOMOIM_LABELS[state];b.classList.toggle('on',state==='confirmed');
+    if(state==='not_applied'){b.style.color='#a32929';b.style.borderColor='#e6b7b7';}
+    if(state==='candidate'){b.style.color='#79561e';b.style.borderColor='#d9c195';}
+    b.title=state==='exempt'?'일본인·스탭·대기·취소 등 확인 제외':state&&r.somoim_checked_at?'최근 확인 '+sgCreatedText(r.somoim_checked_at)+' · 운영진 전용, 메일 없음':'운영진 전용, 메일 없음';
+    b.disabled=state==='exempt';
+    b.onclick=function(){
+      if(!somoimSupported||somoimState(r)==='exempt')return;
+      var prev=$a('somoim-dlg');if(prev)prev.remove();
+      var o=document.createElement('div');o.id='somoim-dlg';o.className='unp-dlg';
+      var card=document.createElement('div');card.className='unp-card';card.setAttribute('role','dialog');card.setAttribute('aria-modal','true');card.setAttribute('aria-label','소모임 신청 확인');
+      var t=document.createElement('b');t.className='unp-t';t.textContent=r.name+' · '+r.date+' · 소모임 신청 확인';card.appendChild(t);
+      var d=document.createElement('p');d.className='unp-d';d.textContent='운영진 내부 기록입니다. 메일·신청·입금 상태는 바뀌지 않습니다. 공개 웹 이미지 주소 일치는 후보로만 기록하고, 앱 명단이나 가입인사 등으로 본명과 동일인 여부를 확인한 뒤 신청 확인을 선택하세요. 단순 미매칭은 미확인으로 남기며, 미신청은 전체 앱 명단에서 확인한 경우에만 사용합니다.';card.appendChild(d);
+      [['confirmed','신청 확인','해당 회차 소모임 신청이 확인됨'],['candidate','대조 후보','공개 사진 주소·닉네임 대조, 추가 확인 필요'],['','미확인','아직 확인 전 또는 확인 불충분'],['not_applied','미신청 확인','전체 실제 명단을 확인해 미신청이 명확함']].forEach(function(z){
+        var opt=document.createElement('button');opt.type='button';opt.className='unp-opt';var strong=document.createElement('b');strong.textContent=z[1]+(somoimState(r)===z[0]?' ✓':'');var small=document.createElement('small');small.textContent=z[2];opt.appendChild(strong);opt.appendChild(small);card.appendChild(opt);
+        opt.onclick=function(){
+          if(z[0]==='not_applied'&&!confirm('전체 소모임 앱 참가 명단에서 해당 신청이 없는 것을 확인하셨나요?'))return;
+          card.querySelectorAll('button').forEach(function(x){x.disabled=true;});
+          apiPost({action:'somoim_set',token:ADMIN.token,id:r.id,status:z[0],expected_date:r.date,expected_name:String(r.name||''),expected_nat:String(r.nat||''),expected_email:String(r.email||''),expected_at:+r.somoim_checked_at||0}).then(function(res){
+            if(!res||!res.ok)throw Error('save_failed');
+            r.somoim_status=res.status||'';r.somoim_checked_at=+res.checked_at||0;o.remove();paintSg();
+          }).catch(function(){o.remove();alert('소모임 확인 상태를 저장하지 못했습니다. 신청내역을 새로고침한 뒤 다시 확인해 주세요.');});
+        };
+      });
+      var x=document.createElement('button');x.type='button';x.className='unp-x';x.textContent='닫기';x.onclick=function(){o.remove();};card.appendChild(x);o.appendChild(card);
+      o.addEventListener('click',function(e){if(e.target===o)o.remove();});document.body.appendChild(o);
+    };
+    row.appendChild(b);
+  }
   function sgRow(r){
     var row = document.createElement('div'); row.className = 'sg-row' + (+r.waitlisted===1 ? ' waitlisted' : '');
     SG_COLS.forEach(function(c){
@@ -1765,7 +1814,7 @@
             if(d.drink_change_mail_attempted && d.drink_change_mail===false) alert('음료 변경은 저장됐지만 안내 메일 발송에 실패했습니다. 참가자에게 별도로 안내해 주세요.');
             else if(!d.drink_change_mail_attempted) alert('음료는 변경됐지만 안내 메일을 보낼 수 있는 이메일이 없습니다. 참가자에게 별도로 안내해 주세요.');
           }
-          if (c[0] === 'date' || c[0] === 'nat') {
+          if (['date','nat','name','email'].includes(c[0]) && before!==inp.value) {
             /* 날짜/국적을 바꾸면 그룹, 국적비율, 자리배정 기준까지 달라지므로
                서버에서 다시 불러와 관리자 화면 전체를 즉시 맞춥니다. */
             loadSignups();
@@ -1884,6 +1933,7 @@
     paintPaymentState();
     friendPair(row,r);
     friendManual(row,r);
+    somoimControl(row,r);
 
     cb.addEventListener('change', function(){
       var v = cb.checked ? 1 : 0;
