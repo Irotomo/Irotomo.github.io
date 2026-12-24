@@ -7,7 +7,7 @@
    이 파일만 따로 열거나 <script src> 로 넣으면 동작하지 않습니다. 고친 뒤에는 index.html 과 함께 올립니다.
    ══════════════════════════════════════════════════════════════ */
   function apiPost(payload){
-    return fetch(API, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
+    return fetch(API, { method:'POST', credentials:'include', headers:{'Content-Type':'text/plain;charset=utf-8'},
       body: JSON.stringify(payload), redirect:'follow' }).then(function(r){ return r.json(); });
   }
 
@@ -23,26 +23,50 @@
 
   /* 로그인 */
   /* 숨은 진입로 ─ ① 주소 끝에 #irotomo-admin  ② 푸터의 모임 이름을 5번 연속 탭 */
-  function openLogin(){ openDim($a('adm-login')); setTimeout(function(){ $a('adm-id').focus(); }, 60); }
+  var sessionChecking=false;
+  var remP=document.createElement('p'),remLabel=document.createElement('label'),rem=document.createElement('input');
+  rem.type='checkbox';
+  remLabel.append(rem,document.createTextNode(' 이 기기에서 90일간 로그인 유지 / この端末で90日間ログインを保持'));
+  remP.append(remLabel);
+  $a('adm-pw').closest('.adm-f').after(remP);
+  function finishAdminSignIn(){
+    ADMIN={token:'cookie-session'};
+    closeDim($a('adm-login'));
+    $a('adm-id').value=''; $a('adm-pw').value=''; rem.checked=false;
+    startEdit();checkDeploy();
+    if(ADMIN_JS.after==='checkin'){ADMIN_JS.after=null;ckOpen();}
+  }
+  function openLogin(){
+    if(editing||sessionChecking)return;
+    sessionChecking=true;
+    apiPost({action:'session_status'}).catch(function(){return null;}).then(function(d){
+      sessionChecking=false;
+      if(d&&d.ok){finishAdminSignIn();return;}
+      openDim($a('adm-login'));setTimeout(function(){$a('adm-id').focus();},60);
+    });
+  }
   /* 진입로(#irotomo-admin · 푸터 5번 탭 · Shift+클릭)는 index.html 에 있습니다. 이 파일을 받은 뒤 openLogin 을 부릅니다. */
   function tryLogin(){
     var id = $a('adm-id').value.trim(), pw = $a('adm-pw').value.trim();
     if (!id || !pw) { $a('adm-msg').textContent = '아이디와 비밀번호를 입력해 주세요. / IDとパスワードを入力してください。'; return; }
     $a('adm-go').disabled = true; $a('adm-msg').textContent = '';
-    apiPost({ action:'login', id:id, pw:pw }).then(function(d){
+    apiPost({ action:'login', id:id, pw:pw, cookie_session:true, remember:rem.checked }).then(function(d){
       if (!d.ok) {
         $a('adm-msg').textContent = d.locked
           ? '로그인 실패가 많아 15분간 잠겼습니다. 잠시 뒤 다시 시도해 주세요.'
           : '아이디 또는 비밀번호가 맞지 않습니다. / IDまたはパスワードが違います。';
         return;
       }
-      ADMIN = { token: d.token || '' };        /* 비밀번호는 여기서 버린다 */
-      id = pw = '';
-      closeDim($a('adm-login'));
-      $a('adm-id').value = ''; $a('adm-pw').value = '';
-      startEdit();
-      checkDeploy();
-      if (ADMIN_JS.after === 'checkin') { ADMIN_JS.after = null; ckOpen(); }
+      id=pw='';
+      if(d.cookie!==true){
+        $a('adm-msg').textContent='관리자 세션 기능을 지원하는 서버가 필요합니다.';
+        return;
+      }
+      $a('adm-pw').value='';
+      return apiPost({action:'session_status'}).then(function(status){
+        if(!status||!status.ok)throw Error('cookie');
+        finishAdminSignIn();
+      });
     }).catch(function(){
       $a('adm-msg').textContent = '서버에 연결하지 못했습니다. / サーバーに接続できませんでした。';
     }).then(function(){ $a('adm-go').disabled = false; });
@@ -108,7 +132,7 @@
     iq:{button:$a('iq-open'), label:'비공개 문의', endpoint:'inquiry_list', read:'inquiry_read', key:'id', offset:0, rows:[], seq:0},
     alert:{button:$a('adm-alerts-open'), label:'알림함', endpoint:'admin_alerts', read:'admin_alert_read', key:'alert_key', offset:0, rows:[], seq:0}
   };
-  var inboxLabel = {black_watch:'주의 인물과 이메일 일치',black_deny:'참가 거부 필요 · 이메일 일치',name_match:'동명이인 확인 필요',waitlist_open:'대기 접수 시작',signup_mail_failed:'신청 관련 메일 오류',signup_received:'신청 접수',capacity_near:'정원 임박'};
+  var inboxLabel = {black_watch:'주의 인물과 이메일 일치',black_deny:'참가 거부 필요 · 이메일 일치',name_match:'동명이인 확인 필요',waitlist_open:'대기 접수 시작',signup_mail_failed:'신청 관련 메일 오류',signup_applicant_mail_failed:'신청자 안내 메일 발송 실패',signup_admin_mail_failed:'운영자 알림 메일 발송 실패',signup_received:'신청 접수',capacity_near:'정원 임박'};
   var inboxCurrent='', inboxFull=false, inboxSelected='', inboxOnly=false;
   var inbox = null, inboxRail=null, inboxHideTimer=0, inboxImportant=false;
   function inboxEl(tag, cls, txt) {
@@ -428,7 +452,17 @@
   function stopEdit(){
     setTimeout(function(){ try { paintLast(); } catch (e) {} }, 60);
     if (dirty() && !confirm('저장하지 않은 수정이 있습니다. 그대로 나가시겠습니까?')) return;
-    location.reload();
+    var exit=$a('adm-exit');
+    if(exit.disabled)return;
+    exit.disabled=true;
+    apiPost({action:'session_logout'}).then(function(d){
+      if(!d||!d.ok)throw Error('logout');
+      ADMIN={token:''};
+      location.reload();
+    }).catch(function(){
+      exit.disabled=false;
+      alert('로그아웃을 완료하지 못했어요. 다시 시도해 주세요.');
+    });
   }
   $a('adm-exit').addEventListener('click', stopEdit);
 
