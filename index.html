@@ -4495,6 +4495,11 @@ body.admin-on dialog.iro-chat-window .iro-chat-close:focus-visible{outline-color
 <p class="ja"><b>韓国人の方は「ソモイム」での参加申込も必要です。</b><br>ソモイムで参加申込 → このフォームでドリンク申込 → 案内メールを確認してお振込み</p>
 <a class="btn btn-somoim" href="https://www.somoim.co.kr/b45c43da-0bbf-11e6-958b-22000a7f92f31" target="_blank" rel="noopener"><span class="ko">소모임에서 신청하기</span><span class="ja">ソモイムを開く</span></a>
 </div>
+          <div class="field full" id="somoim-nick-field" hidden>
+            <label for="f-somoim-nick"><span class="ko">소모임 닉네임 <span class="req">[필수]</span></span><span class="ja">ソモイムのニックネーム <span class="req">[必須]</span></span></label>
+            <input id="f-somoim-nick" type="text" autocomplete="off" maxlength="60" pattern=".*\S.*" disabled aria-describedby="somoim-nick-help">
+            <p class="field-help" id="somoim-nick-help"><span class="ko">소모임 앱에서 사용 중인 닉네임을 띄어쓰기까지 정확하게 입력해 주세요. 닉네임이 다르면 참가 신청 확인이 지연될 수 있습니다.</span><span class="ja">ソモイムアプリで使用しているニックネームを、スペースも含めて正確にご入力ください。一致しない場合、お申し込みの確認に時間がかかることがあります。</span></p>
+          </div>
 <p class="field full selection-fee" id="selection-fee" aria-live="polite" hidden></p>
           <div class="field">
             <label for="f-mail"><span class="ko">이메일</span><span class="ja">メールアドレス</span></label>
@@ -4563,8 +4568,8 @@ body.admin-on dialog.iro-chat-window .iro-chat-close:focus-visible{outline-color
               </label>
               <details>
                 <summary><span class="ko">자세히 보기</span><span class="ja">詳しく見る</span></summary>
-                <p class="ko">이름·국적·이메일·참가일·음료 선택과 입금 확인 여부를 신청 접수와 안내를 위해 보관하고, 모임 종료 후 6개월이 지나면 삭제합니다.</p>
-                <p class="ja">お名前・国籍・メールアドレス・ご参加日・お飲み物のご選択と入金確認の記録を、お申し込みの受付とご案内のためにお預かりし、会の終了後6か月で削除いたします。</p>
+                <p class="ko">이름·국적·이메일·참가일·음료 선택과 입금 확인 여부 및 한국인 참가자의 소모임 닉네임을 신청 접수·확인과 안내를 위해 보관하고, 모임 종료 후 6개월이 지나면 삭제합니다.</p>
+                <p class="ja">お名前・国籍・メールアドレス・ご参加日・お飲み物のご選択と入金確認の記録、韓国人参加者のソモイムのニックネームを、お申し込みの受付・確認とご案内のためにお預かりし、会の終了後6か月で削除いたします。</p>
                 <p class="ko">정보는 Cloudflare, Inc.(미국) 서버에 저장하고, 메일 발송에는 Brevo(Sendinblue SAS·프랑스)를 이용합니다. 자세한 내용은 <a href="privacy.html" target="_blank" rel="noopener">개인정보처리방침</a>을 확인해 주세요.</p>
                 <p class="ja">情報は Cloudflare, Inc.（米国）のサーバーで保管し、メールの送信には Brevo（Sendinblue SAS・フランス）を利用しています。詳しくは <a href="privacy.html#ja" target="_blank" rel="noopener">プライバシーポリシー</a> をご覧ください。</p>
                 <p class="ko">동의는 언제든 철회할 수 있고, 삭제를 원하시면 info@irotomo.com 으로 연락해 주세요. 철회하셔도 참가에는 영향이 없습니다.</p>
@@ -5693,6 +5698,20 @@ window.IROLANG = (function(){
     friendName.required=use;
     if(!use)friendName.value='';
   }
+  var somoimNick=document.getElementById('f-somoim-nick'),somoimNickField=document.getElementById('somoim-nick-field');
+  function syncSomoimNick(){
+    var korean=friendNat.value==='韓国 / 한국';
+    somoimNickField.hidden=!korean;somoimNick.disabled=!korean;somoimNick.required=korean;
+    if(!korean){somoimNick.value='';somoimNick.setCustomValidity('');}
+  }
+  function signupMemo(nat,nick,memo){
+    if(nat!=='韓国 / 한국')return memo;
+    var prefix='소모임 닉네임: '+nick.trim();
+    return prefix+(memo?'\n'+memo:'');
+  }
+  friendNat.addEventListener('change',syncSomoimNick);
+  friendRole.form.addEventListener('reset',function(){setTimeout(syncSomoimNick,0);});
+  syncSomoimNick();
   friendRole.addEventListener('change',syncFriend);
   friendNat.addEventListener('change',syncFriend);
   friendRole.form.addEventListener('reset',function(){setTimeout(syncFriend,0);});
@@ -5755,12 +5774,16 @@ window.IROLANG = (function(){
         if (datePick) datePick.focus();
         return;
       }
-      syncFriend();
+      syncFriend();syncSomoimNick();
       if (!form.checkValidity()) {
         form.reportValidity();
         return;
       }
 
+      var composedMemo=signupMemo(val('f-nat'),val('f-somoim-nick'),val('f-msg'));
+      if(val('f-nat')==='韓国 / 한국' && composedMemo.length>2000){
+        alert(document.body.dataset.lang==='ja'?'ご質問・ご要望を少し短くしてください。':'질문·요청 내용을 조금 줄여 주세요.');return;
+      }
       var btn = document.getElementById('submit');
       if (btn) { btn.disabled = true; btn.dataset.t = btn.innerHTML; btn.textContent = '…'; }
       var receipt = {date:val('f-date'), drink:val('f-drink'), email:val('f-mail')};
@@ -5773,7 +5796,7 @@ window.IROLANG = (function(){
           referral_partner:friendName.disabled?undefined:friendName.value.trim(),
           name: val('f-name'), nat: val('f-nat'),  email: val('f-mail'),
           date: val('f-date'), sns: val('f-sns'),  src:  val('f-src'),
-          drink: val('f-drink'), memo: val('f-msg')
+          drink: val('f-drink'), memo: composedMemo
         })
       })
       .then(function(r){ return r.json(); })
@@ -5884,7 +5907,7 @@ window.IROLANG = (function(){
     ADMIN_JS.wait.push(then);
     if (ADMIN_JS.state === 1) return;
     ADMIN_JS.state = 1;
-    fetch('admin-tools.js?v=somoim-jp-hide-v1', { cache: 'no-cache' })
+    fetch('admin-tools.js?v=somoim-nick-v1', { cache: 'no-cache' })
       .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
       .then(function(src){
         adminEval(src);
