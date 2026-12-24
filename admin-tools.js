@@ -1829,7 +1829,12 @@
           alert('변경사항을 저장하지 못했습니다. 네트워크 상태를 확인하고 다시 시도해 주세요.');
         });
       });
-      f.appendChild(s); f.appendChild(inp); row.appendChild(f);
+      f.appendChild(s); f.appendChild(inp);
+      if(c[0]==='name' && sgNatCanonical(r.nat)==='韓国 / 한국'){
+        var nickMatch=String(r.memo||'').match(/^소모임 닉네임: ([^\r\n]+)/);
+        if(nickMatch){var nickLabel=document.createElement('small');nickLabel.style.cssText='font-size:12px;line-height:1.45;color:#315E92;overflow-wrap:anywhere';nickLabel.textContent='소모임: '+nickMatch[1];f.appendChild(nickLabel);}
+      }
+      row.appendChild(f);
     });
 
     /* 신청시간 — 서버에 저장된 createdAt을 한국시간으로 표시합니다.
