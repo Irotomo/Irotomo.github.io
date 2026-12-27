@@ -790,7 +790,9 @@
     d.value = LAST.date || '';
     j.value = LAST.ja;
     k.value = LAST.ko;
-    if (st) st.textContent = LAST.auto ? '입금 확인 인원으로 자동 계산됨' : '직접 넣은 값';
+    if (st) st.textContent = LAST.auto ? (LAST.basis === 'attendance' ? '출석 인원(스탭 포함)으로 자동 계산됨' : '입금 확인 인원으로 자동 계산됨') : '직접 넣은 값';
+    var note = d.closest('.ls-row');
+    if (LAST.basis === 'attendance' && note && note.nextElementSibling) note.nextElementSibling.textContent = '첫 화면의 «지난주에는 …» 문구에 들어가는 숫자입니다. 비워 두면 실제 출석 체크 인원과 등록된 스탭으로 자동 계산됩니다. 취소·불참·대기자는 제외되며, 실제 참석 인원이 다르면 여기서 고쳐 주세요.';
     try { paintLast(); } catch (e) {}
   }
   function lsSend(body, msg){
