@@ -75,14 +75,16 @@
   $a('adm-pw').addEventListener('keydown', function(e){ if (e.key === 'Enter') tryLogin(); });
 
   /* 배포된 스크립트가 최신인지 확인 — 사진 업로드가 안 될 때 원인이 바로 보이도록 */
-  var refundSupported=false, cancelNoticeSupported=false, referralManualSupported=false, somoimSupported=false;
+  var refundSupported=false, cancelNoticeSupported=false, referralManualSupported=false, somoimSupported=false, operatorCancelSupported=false;
   function updateRefundCapability(d){
     refundSupported=!!(d&&d.ok&&Array.isArray(d.actions)&&d.actions.indexOf('signup_refund')!==-1);
     cancelNoticeSupported=!!(d&&d.ok&&Array.isArray(d.actions)&&d.actions.indexOf('signup_cancel_notice')!==-1);
     referralManualSupported=!!(d&&d.ok&&Array.isArray(d.actions)&&d.actions.includes('referral_manual')&&d.actions.includes('referral_clear'));
     somoimSupported=!!(d&&d.ok&&Array.isArray(d.actions)&&d.actions.includes('somoim_set'));
+    operatorCancelSupported=!!(d&&d.ok&&Array.isArray(d.actions)&&d.actions.includes('signup_operator_cancel')&&d.actions.includes('signup_operator_refund'));
     var body=$a('sg-body');
     if(body){
+      body.querySelectorAll('[data-operator-cancel]').forEach(function(el){el.hidden=!operatorCancelSupported;});
       body.querySelectorAll('[data-somoim-control]').forEach(function(el){el.style.display=somoimSupported?'':'none';});
       body.querySelectorAll('[data-referral-manual]').forEach(function(el){el.style.display=referralManualSupported?'':'none';});
       Array.prototype.forEach.call(body.querySelectorAll('[data-refund-ready]'),function(el){
@@ -1375,6 +1377,8 @@
     box.appendChild(staffQuickBox());
     var refunded=refundVisible();
     if(refunded.length) box.appendChild(refundHistory(refunded));
+    var opsCancelled=operatorCancelVisible();
+    if(opsCancelled.length)box.appendChild(operatorCancelHistory(opsCancelled));
     if (!rows.length) {
       var empty=document.createElement('p');
       empty.className='st-empty';
@@ -1912,6 +1916,10 @@
         ubg.title = '입금 없이 취소했거나 연락이 없어 정리한 횟수 (서버에서 불러온 시점 기준)';
         row.appendChild(ubg);
       }
+      if (+r.operator_cancel_count>0) {
+        var obg=inboxEl('span','sg-abs sg-unp','운영진 취소 '+(+r.operator_cancel_count)+'회');
+        obg.title='미입금 및 당일취소와 별도로 기록된 운영진 취소 횟수';row.appendChild(obg);
+      }
       /* 블랙리스트 (2026-10-10) — 표시만, 신청은 그대로 받음 */
       if (r.black || +r.black_name === 1) {
         var blb = document.createElement('span');
@@ -2041,6 +2049,11 @@
       unpBtn.title = '입금 없이 취소한 신청 — 지우지 않고 기록으로 남깁니다';
       unpBtn.addEventListener('click', function(){ unpOpen(r); });
       row.appendChild(unpBtn);
+    }
+    if (!friendState(r) && +r.staff!==1 && !r.absence && +r.attended!==1 && r.date>=kstToday()) {
+      var operatorBtn=inboxButton('운영진 취소',function(){operatorCancelOpen(r);},'sg-unp-btn');
+      operatorBtn.dataset.operatorCancel='yes';operatorBtn.hidden=!operatorCancelSupported;
+      operatorBtn.title='별도 사유로 신청 취소 (입금·환불 사실은 변경하지 않음)';row.appendChild(operatorBtn);
     }
     if (+r.staff !== 1) {
       var blBtn = document.createElement('button');
@@ -2214,11 +2227,72 @@
     });
     return box;
   }
+  function isOperatorCancel(r){return r.absence==='operator_cancelled';}
+  function operatorCancelVisible(){
+    return (SG.operatorCancelled||[]).filter(function(r){
+      if(SG.filter==='day'&&r.date!==SG.day)return false;
+      if(SG.filter==='soon'&&r.date&&r.date<kstToday())return false;
+      return !SG.q || SG_COLS.some(function(c){return String(r[c[0]]||'').toLowerCase().includes(SG.q);}) || String(r.operator_cancel_reason||'').toLowerCase().includes(SG.q);
+    });
+  }
+  function operatorRefundLabel(r){return ({pending:'환불 대기',refunded:'환불 완료',not_required:'환불 불필요'})[r.operator_refund_state]||'환불 상태 미확인';}
+  function operatorCancelHistory(list){
+    var box=inboxEl('details','unp-box');box.open=list.some(function(r){return r.operator_refund_state==='pending';});
+    box.appendChild(inboxEl('summary','','운영진 취소 기록 · '+list.length+'명 (운영 명단 제외)'));
+    list.forEach(function(r){
+      var row=inboxEl('div','unp-row');
+      row.append(inboxEl('b','',r.name||'(이름 없음)'),inboxEl('span','unp-info',[r.date,r.nat,+r.paid===1?'입금 확인':+r.onsite===1?'현장결제 승인':'미입금',operatorRefundLabel(r),'사유: '+(r.operator_cancel_reason||'미기재')].filter(Boolean).join(' · ')));
+      if(r.operator_cancel_at)row.appendChild(inboxEl('span','unp-info','취소 기록 '+sgCreatedText(r.operator_cancel_at)));
+      if(r.operator_refund_at)row.appendChild(inboxEl('span','unp-info','환불 기록 '+sgCreatedText(r.operator_refund_at)));
+      if(r.operator_refund_state==='pending'){
+        var b=inboxButton('실제 환불 완료 기록',function(){
+          if(!operatorCancelSupported)return;
+          if(!confirm((r.name||'신청')+' · 실제 계좌 환불을 끝냈나요?\n이 버튼은 송금하거나 메일을 발송하지 않고 환불 완료 사실만 기록합니다.'))return;
+          b.disabled=true;
+          apiPost({action:'signup_operator_refund',token:ADMIN.token,id:r.id,confirm_refunded:true}).then(function(d){
+            if(!d||!d.ok)throw Error(d&&d.error||'fail');loadSignups();
+          }).catch(function(){b.disabled=false;alert('기록을 확인하지 못했습니다. 새로고침 후 상태를 확인해 주세요.');});
+        },'unp-back');b.dataset.operatorCancel='yes';b.hidden=!operatorCancelSupported;row.appendChild(b);
+      }
+      box.appendChild(row);
+    });return box;
+  }
+  function operatorCancelOpen(r){
+    if(!operatorCancelSupported||r.absence||+r.attended===1)return;
+    unpClose();var o=inboxEl('div','unp-dlg');o.id='unp-dlg';
+    var card=inboxEl('div','unp-card');card.setAttribute('role','dialog');card.setAttribute('aria-modal','true');card.setAttribute('aria-label','운영진 취소');card.style.maxHeight='90vh';card.style.overflowY='auto';
+    card.appendChild(inboxEl('b','unp-t',(r.name||'이 신청')+' · '+r.date+' — 운영진 취소'));
+    card.appendChild(inboxEl('p','unp-d','신청 및 사유는 별도 기록으로 남고, 정원·명단·체크인·독촉에서 제외됩니다. '+(+r.paid===1?'입금 확인 기록을 유지하고 환불 대기로 저장합니다.':'실제 입금이 없어 환불 불필요로 기록합니다.')+' 실제 송금은 하지 않습니다.'));
+    var label=inboxEl('label','','운영진 내부 취소 사유 (필수, 300자 이하)');label.htmlFor='op-cancel-reason';card.appendChild(label);
+    var reason=inboxEl('textarea','');reason.id='op-cancel-reason';reason.maxLength=300;reason.rows=3;reason.placeholder='예: 가입인사 미작성';card.appendChild(reason);
+    var nlabel=inboxEl('label','');var notify=inboxEl('input','');notify.type='checkbox';nlabel.append(notify,document.createTextNode(' 참가자에게 취소 안내 메일도 발송'));card.appendChild(nlabel);
+    var wrap=inboxEl('div','');wrap.hidden=true;var ml=inboxEl('label','','참가자에게 보여줄 안내 문구 (내부 사유와 별개, 2,000자 이하)');ml.htmlFor='op-cancel-notice';wrap.appendChild(ml);
+    var notice=inboxEl('textarea','');notice.id='op-cancel-notice';notice.maxLength=2000;notice.rows=5;notice.style.width='100%';notice.value=remindIsJa(r)?'運営上の理由により、お申し込みをキャンセルいたします。':'운영진 확인 결과, 이번 모임 참가 신청을 취소하게 되었습니다.';wrap.appendChild(notice);
+    wrap.appendChild(inboxEl('p','unp-d',+r.paid===1?'입금 확인 및 환불 별도 안내 문구가 자동 추가됩니다. 환불 완료라고 발송하지 않습니다.':'미입금이 취소 사유라는 문구는 자동 삽입하지 않습니다.'));card.appendChild(wrap);
+    notify.onchange=function(){wrap.hidden=!notify.checked;};
+    var submit=inboxButton('운영진 취소 기록',function(){
+      var why=reason.value.trim(),copy=notice.value.trim();
+      if(!why){reason.focus();return alert('취소 사유를 입력해 주세요.');}
+      if(notify.checked&&!copy){notice.focus();return alert('안내 문구를 입력해 주세요.');}
+      if(!confirm((r.name||'신청')+' · 운영진 취소로 기록할까요?'+(notify.checked?'\n입력한 안내 문구를 참가자에게 발송합니다.':'\n메일은 발송하지 않습니다.')))return;
+      submit.disabled=true;
+      apiPost({action:'signup_operator_cancel',token:ADMIN.token,id:r.id,reason:why,notify:notify.checked,notice:notify.checked?copy:'',expected_date:r.date,expected_name:String(r.name||''),expected_email:String(r.email||''),expected_paid:+r.paid||0,expected_onsite:+r.onsite||0}).then(function(d){
+        if(!d||!d.ok)throw Error(d&&d.error||'fail');
+        if(SEAT.result&&SEAT.result.date===r.date){SEAT.result=null;seatPaint();}
+        unpClose();loadSignups();
+        alert('운영진 취소로 기록했습니다.'+(d.refund_state==='pending'?' 실제 환불은 대기 상태입니다.':'')+(notify.checked?(d.mail===true?' 안내 메일 발송 완료.':' 안내 메일 발송은 확인되지 않았습니다. 메일 기록을 확인해 주세요.'):' 메일은 보내지 않았습니다.'));
+      }).catch(function(){submit.disabled=false;alert('신청 상태가 바뀌었거나 저장 결과가 불확실합니다. 명단을 새로고침한 뒤 확인하세요.');});
+    },'unp-opt');card.appendChild(submit);
+    card.appendChild(inboxButton('닫기',function(){if(!submit.disabled)unpClose();},'unp-x'));o.appendChild(card);
+    o.addEventListener('click',function(e){if(e.target===o&&!submit.disabled)unpClose();});
+    document.body.appendChild(o);reason.focus();
+  }
   function sgSetRows(rows){
     rows = rows || [];
     SG.dropped = rows.filter(isUnp);
     SG.refunded=rows.filter(isRefund);
-    SG.rows = rows.filter(function(r){ return !isUnp(r)&&!isRefund(r); });
+    SG.operatorCancelled=rows.filter(isOperatorCancel);
+    SG.rows = rows.filter(function(r){ return !isUnp(r)&&!isRefund(r)&&!isOperatorCancel(r); });
   }
   function unpSave(r, v){
     var notify=!!v&&cancelNoticeSupported;
@@ -4002,18 +4076,19 @@
   on('sg-csv', 'click', function(){
     var rows = sgVisible();
     var refunds=refundVisible();
-    if (!rows.length&&!refunds.length) return alert('내려받을 신청이 없습니다.');
+    var opRecords=operatorCancelVisible();
+    if (!rows.length&&!refunds.length&&!opRecords.length) return alert('내려받을 신청이 없습니다.');
     /* 미입금 취소 기록도 원본에는 남깁니다 — 화면에 보이는 날짜의 것만 (2026-11-15) */
     var csvDays = {}; rows.forEach(function(r){ csvDays[r.date || ''] = 1; });
-    rows = rows.concat((SG.dropped || []).filter(function(r){ return csvDays[r.date || ''] === 1; }),refunds);
-    var head = ['날짜','구분','이름','국적','이메일','음료','입금','출석','불참','취소·불참 누적','미입금 취소 누적','블랙리스트','SNS','경로','메모','신청시각'];
+    rows = rows.concat((SG.dropped || []).filter(function(r){ return csvDays[r.date || ''] === 1; }),refunds,opRecords);
+    var head = ['날짜','구분','이름','국적','이메일','음료','입금','출석','불참','취소·불참 누적','미입금 취소 누적','블랙리스트','SNS','경로','메모','신청시각','운영진 취소 사유','운영진 취소시각','운영진 취소 환불 상태','운영진 환불 확인시각'];
     var q = function(v){ return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; };
     var lines = [head.map(q).join(',')];
     rows.forEach(function(r){
       lines.push([r.date, (+r.staff === 1 ? '스탭' : '참가자'), r.name, r.nat, r.email,
         SG_DRINK[r.drink] || '', friendState(r)||(+r.paid === 1 ? '입금' : (+r.onsite === 1 ? '현장지불' : '미입금')),
-        (+r.attended === 1 ? '출석' : '미출석'), (isRefund(r)?'환불 완료':(ABS_LABEL[r.absence] || '')), ((isUnp(r)||isRefund(r)) ? (+r.late_count || 0) + (+r.noshow_count || 0) : absPrev(r) + (r.absence ? 1 : 0)), (+r.unpaid_count || 0), (BL_LABEL[r.black] || ''), r.sns, r.src, r.memo,
-        new Date(r.createdAt).toLocaleString('ko-KR')].map(q).join(','));
+        (+r.attended === 1 ? '출석' : '미출석'), (isOperatorCancel(r)?'운영진 취소':isRefund(r)?'환불 완료':(ABS_LABEL[r.absence] || '')), ((isUnp(r)||isRefund(r)||isOperatorCancel(r)) ? (+r.late_count || 0) + (+r.noshow_count || 0) : absPrev(r) + (r.absence ? 1 : 0)), (+r.unpaid_count || 0), (BL_LABEL[r.black] || ''), r.sns, r.src, r.memo,
+        new Date(r.createdAt).toLocaleString('ko-KR'), r.operator_cancel_reason||'',r.operator_cancel_at?sgCreatedText(r.operator_cancel_at):'',isOperatorCancel(r)?operatorRefundLabel(r):'',r.operator_refund_at?sgCreatedText(r.operator_refund_at):''].map(q).join(','));
     });
     /* BOM 을 붙여야 엑셀에서 한글이 깨지지 않습니다 */
     triggerCsvDownload(
@@ -4043,6 +4118,7 @@
       var d = days[r.date] || (days[r.date] = { n: 0 });
       if (+r.staff !== 1) d.n++;
     });
+    (SG.operatorCancelled||[]).forEach(function(r){ if(r.date&&!days[r.date])days[r.date]={n:0}; });
     var keys = Object.keys(days).sort().reverse();
     sel.innerHTML = '';
     var first = document.createElement('option');
