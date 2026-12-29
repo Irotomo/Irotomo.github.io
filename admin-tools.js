@@ -1192,9 +1192,10 @@
 
     /* 오늘 할 일 — 카드 위에 먼저 보여줍니다 */
     var todoBox=$a('ops-todo');
-    if(todoBox) todoBox.innerHTML=opsTodos(d).map(function(t){
-      return '<li class="ops-todo-'+t[0]+'">'+esc(t[1])+'</li>';
-    }).join('');
+    if(todoBox){var tasks=opsTodos(d), refs=(d.next||[]).filter(function(x){return opsPayment(x).pending>0;});todoBox.replaceChildren();
+      if(refs.length)tasks=tasks.filter(function(t){return t[0]!=='ok';});
+      refs.forEach(function(x){var li=inboxEl('li','ops-todo-warn ux-queue'), b=inboxButton('검토 명단',function(){var link=Array.from(nextBox.querySelectorAll('[data-ops-round]')).find(function(v){return v.dataset.opsRound===x.date;});if(link){uxFilters.set(x.date,'review');link.querySelector('[data-ops-go=list]').click();}},'');b.disabled=!(SG.rows||[]).some(function(r){return r.date===x.date;});li.append(inboxEl('span','',opsDateLabel(x.date)+' · 소개 검토 '+opsPayment(x).pending+'명'),b);todoBox.appendChild(li);});
+      tasks.forEach(function(t){todoBox.appendChild(inboxEl('li','ops-todo-'+t[0],t[1]));});}
 
     var next=d.next||[];
     if(!next.length) nextBox.innerHTML='<div class="ops-empty">다가오는 모임이 없습니다.</div>';
@@ -1385,10 +1386,111 @@
     return box;
   }
 
+  (function(){var sheet=document.createElement('style');sheet.id='iro-admin-ux-style';sheet.textContent="#adm-signups{--ux-ink:#172333;--ux-sub:#4c5b6e;--ux-border:#dce3ec;--ux-bg:#f4f7fb;--ux-blue:#164eb8}\nbody.admin-on #adm-signups .sign-card{background:var(--ux-bg);color:var(--ux-ink)}\nbody.admin-on #adm-signups .stats-head{background:white;border-bottom:1px solid var(--ux-border)}\nbody.admin-on #adm-signups #sg-tabs{gap:4px}\nbody.admin-on #adm-signups #sg-tabs button{border-radius:10px;color:var(--ux-sub);min-height:44px;border:0}\nbody.admin-on #adm-signups #sg-tabs button[aria-pressed=true]{color:#143e87;background:#e8efff;border:0}\n#adm-signups :is(button,select,input,a,summary):focus-visible,#ck :is(button,select,input):focus-visible{outline:3px solid #2b69ce;outline-offset:2px}\n#adm-signups .sg-day{border:1px solid var(--ux-border);border-radius:20px;background:white;padding:clamp(10px,2vw,22px);margin:14px 0}\n#adm-signups .sg-day-h{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:0 0 12px;margin:0;border:0;background:none}\n#adm-signups .sg-day-h>b{font-size:20px;letter-spacing:-.04em;color:var(--ux-ink)}\n#adm-signups .sg-day-h>.ux-day-note{color:var(--ux-sub);font-weight:500;margin-right:auto}\n#adm-signups .ux-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 12px}\n#adm-signups .ux-metric{padding:12px 14px;border:1px solid var(--ux-border);border-radius:12px;display:grid;gap:4px;min-width:0}\n#adm-signups .ux-metric:first-child{background:#ecf2ff;border-color:#d6e3ff}\n#adm-signups .ux-metric small,#adm-signups .ux-meta,#adm-signups .ux-note,#adm-signups .ux-sectionhead small,#adm-signups .ux-pair-who small{font-size:12px;line-height:1.5;color:var(--ux-sub)}\n#adm-signups .ux-metric strong{font-size:21px;line-height:1.18;color:var(--ux-ink)}\n#adm-signups .ux-sectionhead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}\n#adm-signups .ux-sectionhead h4{font-size:16px;letter-spacing:-.025em;margin:0;color:var(--ux-ink)}\n#adm-signups .ux-pairs{padding:14px 16px;background:#f2f5fc;border:1px solid #dde5f0;border-radius:14px;margin:14px 0}\n#adm-signups .ux-pair{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:9px 0}\n#adm-signups .ux-pair+.ux-pair{border-top:1px solid var(--ux-border)}\n#adm-signups .ux-pair-names,#adm-signups .ux-chips,#adm-signups .ux-actions,#adm-signups .ux-history{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0}\n#adm-signups .ux-pair-names{gap:14px;flex:1 1 270px}\n#adm-signups .ux-pair-who,#adm-signups .ux-identity{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}\n#adm-signups .ux-pair-who strong{font-size:15px;color:var(--ux-ink)}\n#adm-signups .ux-arrow{color:#526688;font-size:17px}\n#adm-signups .ux-quick{padding:3px 16px;display:flex;flex-wrap:wrap;gap:6px}#adm-signups .ux-quick:empty{display:none}#adm-signups .ux-quick :is(button,label){min-height:44px;font-size:13px;cursor:pointer}#adm-signups .ux-list{margin:18px 0;padding:0}#adm-signups .ux-fold,#adm-signups .ux-manage,#adm-signups .ux-edit,#adm-signups .ux-danger{margin-block:0;border-radius:0;box-shadow:none}#adm-signups .ux-fold{margin-block:8px;border-radius:10px}#adm-signups .sg-day>.sg-day-h{position:static;background:white}#adm-signups .ux-record summary{padding-block:6px;box-sizing:border-box}#adm-signups .ux-record{line-height:1.45}\n#adm-signups .ux-results{display:grid;gap:8px}\n#adm-signups .ux-record{display:block;background:#fff;border:1px solid var(--ux-border);border-radius:13px;margin:0;padding:0;min-width:0}\n#adm-signups .ux-person{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px 5px}\n#adm-signups .ux-name{font-size:16px;font-weight:750;color:var(--ux-ink);letter-spacing:-.02em}\n#adm-signups .ux-chip{display:inline-flex;align-items:center;line-height:1.4;font-weight:700;font-size:12px;padding:4px 9px;border-radius:7px;background:#edf0f4;color:#465569;overflow-wrap:anywhere}\n#adm-signups .ux-free{background:#efeafd;color:#563897}\n#adm-signups .ux-paid,#adm-signups .ux-pass{background:#e3f4ea;color:#19623f}\n#adm-signups .ux-onsite{background:#e8efff;color:#1e498c}\n#adm-signups .ux-review,#adm-signups .ux-unpaid{background:#fff1d9;color:#80510a}\n#adm-signups .ux-warn{background:#fff0ed;color:#963c35}\n#adm-signups .ux-picker{min-height:44px;max-width:100%;background:white;color:var(--ux-ink);border:1px solid var(--ux-border);border-radius:9px;padding:0 10px;font:inherit;font-size:13px}\n#adm-signups .ux-manage{padding:0 16px 3px}\n#adm-signups :is(.ux-fold,.ux-manage,.ux-edit,.ux-danger)>summary{cursor:pointer;min-height:44px;align-content:center;font-size:13px;font-weight:650;color:var(--ux-blue);overflow-wrap:anywhere}\n#adm-signups .ux-fold{background:var(--ux-bg);border-radius:10px;margin:8px 0;padding:0 12px}\n#adm-signups .ux-fold>summary{color:var(--ux-sub)}\n#adm-signups .ux-manage[open]>summary{margin-bottom:5px;border-bottom:1px solid var(--ux-border)}\n#adm-signups .ux-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:5px 0 12px}\n#adm-signups .ux-fields .sg-f{display:flex;min-width:0;grid-column:auto}\n#adm-signups .ux-fields .sg-f :is(select,input,textarea){max-width:100%;width:100%;min-height:44px}\n#adm-signups .ux-actions{padding:4px 0;gap:8px}\n#adm-signups .ux-actions :is(button,label),#adm-signups .ux-approve{min-height:44px;max-width:100%;width:auto;margin:0;font-size:13px}\n#adm-signups .ux-actions [hidden]{display:none!important}\n#adm-signups .ux-approve{padding:8px 12px;border-radius:9px;border:0;color:white;background:#2154af;font-weight:700;cursor:pointer}\n#adm-signups .ux-history{margin:8px 0}#adm-signups .ux-history:empty{display:none}\n#adm-signups .ux-danger{border-top:1px solid var(--ux-border)}#adm-signups .ux-danger>summary{color:#8d3c39}\n#adm-signups .ux-empty{padding:18px;background:var(--ux-bg);border-radius:10px;text-align:center;color:var(--ux-sub)}\n#adm-signups #ops-todo{gap:7px}#adm-signups #ops-next .ops-card{border:1px solid var(--ux-border);border-radius:18px}\n#adm-signups #ops-todo .ux-queue{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}\n#adm-signups .ux-queue button{border:1px solid #b6c8e9;background:white;color:#214b8f;border-radius:8px;padding:6px 12px;min-height:44px;cursor:pointer}\n#ck .ck-r:focus-within{outline:2px solid #7cafff;outline-offset:2px}\n@media(max-width:650px){#adm-signups .ux-person{align-items:flex-start;flex-direction:column;gap:8px;padding:12px 12px 3px}#adm-signups .ux-manage{padding:0 12px 3px}#adm-signups .ux-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}#adm-signups .ux-fields{grid-template-columns:repeat(2,minmax(0,1fr))}#adm-signups .ux-pairs{padding:12px}#adm-signups .ux-pair{gap:5px}#adm-signups .ux-pair-names{flex-basis:100%}#adm-signups .ux-sectionhead small{flex-basis:100%}}\n@media(max-width:360px){#adm-signups .ux-fields{grid-template-columns:1fr}}";if(!document.getElementById(sheet.id))document.head.appendChild(sheet);})();
+  /* admin-ux: presentation only; the Worker remains the source of truth. */
+  var uxFilters = new Map();
+  function uxDisclosure(title,cls){
+    var d=inboxEl('details',cls||'ux-fold'); d.appendChild(inboxEl('summary','',title));return d;
+  }
+  function uxPay(r){
+    if(r.referral_state==='approved') return ['free','소개 승인 · 음료 무료'];
+    if(+r.paid===1) return ['paid','입금 완료'];
+    if(+r.onsite===1) return ['onsite','현장결제 예정'];
+    if(r.referral_state==='pending') return ['review','소개 검토 중'];
+    if(+r.waitlisted===1) return ['muted','대기 명단'];
+    return ['unpaid','미입금'];
+  }
+  function uxChip(kind,label){return inboxEl('span','ux-chip ux-'+kind,label);}
+  function uxName(r){return String(r.name||'이름 미등록');}
+  function uxNat(r){var n=sgNatCanonical(r.nat);return /^日本/.test(n)||/^japan$/i.test(String(r.nat).trim())?'일본':/^韓国/.test(n)?'한국':n?'기타':'국적 미등록';}
+  function uxRow(row,r){
+    var children=Array.from(row.children), head=inboxEl('div','ux-person'),identity=inboxEl('div','ux-identity'),chips=inboxEl('div','ux-chips');
+    var pay=uxPay(r);
+    identity.appendChild(inboxEl('strong','ux-name',uxName(r)));
+    var meta=inboxEl('small','ux-meta');function syncMeta(){var nick=String(r.memo||'').match(/^소모임 닉네임: ([^\r\n]+)/);meta.textContent=[uxNat(r),SG_DRINK[r.drink]||r.drink||'음료 미선택',nick&&'소모임 '+nick[1]].filter(Boolean).join(' · ');}syncMeta();row._syncMeta=syncMeta;identity.appendChild(meta);
+    chips.appendChild(uxChip(pay[0],pay[1]));
+    if(friendState(r)&&+r.paid===1&&pay[0]!=='paid')chips.appendChild(uxChip('paid','입금 기록 있음'));
+    if(r.referral_state==='pending'&&pay[0]!=='review')chips.appendChild(uxChip('review','소개 검토 중'));
+    if(somoimState(r)!=='exempt'){var sc=uxChip(somoimState(r)==='confirmed'?'pass':'review','소모임 '+SOMOIM_LABELS[somoimState(r)]);sc.dataset.somoimControl='yes';sc.style.display=somoimSupported?'':'none';chips.appendChild(sc);}
+    if(r.absence)chips.appendChild(uxChip('warn',ABS_LABEL[r.absence]||'불참 기록'));
+    else if(+r.attended===1)chips.appendChild(uxChip('pass','출석 완료'));
+    head.append(identity,chips);
+    var ops=uxDisclosure('신청 관리','ux-manage'),actions=inboxEl('div','ux-actions'),fields=uxDisclosure('신청 정보 수정','ux-edit'),grid=inboxEl('div','ux-fields'),danger=uxDisclosure('취소·환불 및 제한','ux-danger'),dangerBox=inboxEl('div','ux-actions');
+    var notes=inboxEl('div','ux-history'), quick=inboxEl('div','ux-quick');
+    /* The most useful next step is outside the drawer; mutations use existing controls. */
+    var unresolved=somoimState(r)!=='exempt'&&somoimState(r)!=='confirmed';
+    var quickPay=!unresolved&&!r.absence&&!+r.waitlisted&&!+r.paid&&!+r.onsite&&!friendState(r);
+
+    children.forEach(function(n){
+      if(n.matches('.sg-more-btn')){n.remove();return;}
+      if(n.matches('.sg-paid,.sg-onsite')&&!n.hasAttribute('data-somoim-control')&&!n.hasAttribute('data-referral-manual')&&(friendState(r)||+r.waitlisted===1)){n.hidden=true;actions.appendChild(n);return;}
+      if(n.matches('.sg-f'))grid.appendChild(n);
+      else if(n.matches('.sg-del,.sg-unp-btn,.sg-bl-btn,.unp-back'))dangerBox.appendChild(n);
+      else if(n.matches('.sg-visit,.sg-abs,.sg-dup,.sg-bl,.sg-wait')){if(n.matches('.sg-bl,.sg-dup'))chips.appendChild(n);else notes.appendChild(n);}
+      else if(!r.absence&&unresolved&&n.matches('button[data-somoim-control]'))quick.appendChild(n);
+      else if(quickPay&&n.matches('.sg-paid')){n.querySelector('span').textContent='입금 확인 처리';quick.appendChild(n);}
+      else if(n.matches('.sg-wait-promote'))quick.appendChild(n);
+      else actions.appendChild(n);
+    });
+    fields.appendChild(grid);danger.appendChild(dangerBox);
+    ops.append(actions,notes,fields,danger);row.classList.add('ux-record','open');row.append(head,quick,ops);
+  }
+  function uxRole(r){return r.referral_role==='host'?'초대한 사람':r.referral_role==='guest'?'초대받은 사람':'역할 미확인';}
+  function uxRefRows(list, pool){
+    var visible=list.filter(function(r){return !!friendState(r);});
+    if(!visible.length)return null;
+    function opposite(r){
+      if(!sgNormName(r.referral_partner)||!sgNormName(r.name))return [];
+      return pool.filter(function(x){return x.id!==r.id&&x.date===r.date&&x.referral_state===r.referral_state&&
+        ((r.referral_role==='host'&&x.referral_role==='guest')||(r.referral_role==='guest'&&x.referral_role==='host'))&&
+        sgNormName(x.name)===sgNormName(r.referral_partner)&&sgNormName(x.referral_partner)===sgNormName(r.name);});
+    }
+    var board=inboxEl('section','ux-pairs'),seen=new Set(),hdr=inboxEl('div','ux-sectionhead');
+    hdr.append(inboxEl('h4','','소개 내역'),inboxEl('small','','소개 혜택과 실제 입금은 별개예요.'));board.appendChild(hdr);
+    visible.forEach(function(r){
+      if(seen.has(r.id))return;
+      var opts=opposite(r),x=opts.length===1&&opposite(opts[0]).length===1?opts[0]:null;
+      var card=inboxEl('div','ux-pair'),p=inboxEl('div','ux-pair-names');
+      function item(person){var n=inboxEl('div','ux-pair-who');n.append(inboxEl('small','',uxRole(person)),inboxEl('strong','',uxName(person)));return n;}
+      seen.add(r.id);
+      var host=r.referral_role==='host'?r:x, guest=r.referral_role==='guest'?r:x;
+      if(x){seen.add(x.id);p.append(item(host),inboxEl('span','ux-arrow','→'),item(guest));}
+      else {p.append(item(r),inboxEl('span','ux-note','기재한 상대: '+(r.referral_partner||'없음')+' · '+(opts.length?'동명이인 확인 필요':'상대 신청 확인 필요')));}
+      card.append(p,uxChip(r.referral_state==='approved'?'free':'review',friendState(r)));
+      if(host&&x&&r.referral_state==='pending'){var safety=inboxEl('div');friendPair(safety,host);var button=safety.querySelector('button');if(button){button.className='ux-approve';card.appendChild(button);}}
+      board.appendChild(card);
+    });return board;
+  }
+  function uxRoster(wrap,day,list){
+    var guests=list.filter(function(x){return +x.staff!==1;});
+    var board=uxRefRows(guests,(SG.rows||[]).filter(function(x){return x.date===day&&+x.staff!==1;}));
+    if(board)wrap.appendChild(board);
+    var section=inboxEl('section','ux-list'),bar=inboxEl('div','ux-sectionhead'),filter=inboxEl('select','ux-picker');
+    filter.setAttribute('aria-label',day+' 참가자 상태 필터');
+    var modes=[
+      ['all','전체 참가자',function(){return true;}],['review','소개 검토',function(x){return x.referral_state==='pending';}],
+      ['free','소개 승인',function(x){return x.referral_state==='approved';}],['unpaid','미입금',function(x){return !x.absence&&uxPay(x)[0]==='unpaid';}],
+      ['onsite','현장결제 예정',function(x){return !x.absence&&uxPay(x)[0]==='onsite';}],
+      ['paid','입금 완료',function(x){return +x.paid===1;}],['somoim','소모임 확인 필요',function(x){return ['','candidate','not_applied'].includes(somoimState(x));}],
+      ['attended','출석 완료',function(x){return +x.attended===1;}],['wait','참가 대기',function(x){return +x.waitlisted===1;}]];
+    modes.forEach(function(m){var o=inboxEl('option','',m[1]+' ('+guests.filter(m[2]).length+')');o.value=m[0];filter.appendChild(o);});
+    filter.value=uxFilters.get(day)||'all';
+    bar.append(inboxEl('h4','','참가자 명단'),filter);section.appendChild(bar);
+    var counter=inboxEl('p','ux-note');counter.setAttribute('aria-live','polite');section.appendChild(counter);
+    var results=inboxEl('div','ux-results');section.appendChild(results);
+    function draw(){var m=modes.find(function(y){return y[0]===filter.value;})||modes[0],shown=guests.filter(m[2]);results.replaceChildren();
+      counter.textContent=(SG.q?'검색 결과에서 ':'')+'참가자 '+shown.length+'명 표시 · 스태프는 별도 명단';
+      shown.forEach(function(x){results.appendChild(sgRow(x));});
+      if(!shown.length)results.appendChild(inboxEl('p','ux-empty','이 조건에 해당하는 참가자가 없습니다.'));
+    }
+    filter.onchange=function(){uxFilters.set(day,filter.value);draw();};draw();wrap.appendChild(section);
+  }
+  function uxMetric(title,value){var b=inboxEl('div','ux-metric');b.append(inboxEl('small','',title),inboxEl('strong','',value));return b;}
+
   function paintSg(){
     var rows = sgVisible(), box = $a('sg-body');
     box.innerHTML = '';
-    box.appendChild(staffQuickBox());
+    var toolsFold=uxDisclosure('스태프 빠른 추가');toolsFold.appendChild(staffQuickBox());box.appendChild(toolsFold);
     var refunded=refundVisible();
     if(refunded.length) box.appendChild(refundHistory(refunded));
     var opsCancelled=operatorCancelVisible();
@@ -1430,16 +1532,9 @@
       var confirmedN=list.filter(function(x){return +x.waitlisted!==1&&sgConfirmed(x);}).length;
       var attN = list.filter(function(x){ return +x.staff !== 1 && +x.attended === 1; }).length;
       var jaN = list.filter(function(x){ return /日本|일본/.test(x.nat || ''); }).length;
-      h.innerHTML = '<b>' + label + '</b><span>전체 ' + list.length
-                  + ' · 일본 ' + jaN + ' · 한국 ' + (list.length - jaN)
-                  + '</span><span>입금 ' + paidN + '/' + gN
-                  + (onsiteN ? ' · 현장 ' + onsiteN : '')
-                  + (freeN ? ' · 무료 ' + freeN : '')
-                  + ' · 참가확정 ' + confirmedN + '/' + list.length
-                  + ' · 출석 ' + attN + '/' + gN
-                  + (sN ? ' · 스탭 ' + sN : '')
-                  + (list.some(function(x){ return x.absence; }) ? ' · 불참 ' + list.filter(function(x){ return x.absence; }).length : '')
-                  + (dropped.length ? ' · 미입금 취소 ' + dropped.length : '') + '</span>';
+      var otherN=list.filter(function(x){return uxNat(x)==='기타'||uxNat(x)==='국적 미등록';}).length;
+      jaN=list.filter(function(x){return uxNat(x)==='일본';}).length;
+      h.append(inboxEl('b','',label),inboxEl('span','ux-day-note',(SG.q?'검색 결과 ':'전체 ')+list.length+'명 · 일본 '+jaN+' · 한국 '+(list.length-jaN-otherN)+(otherN?' · 기타/미등록 '+otherN:'')+' · 스태프 '+sN+' · 일반 출석 '+attN+'/'+gN+(dropped.length?' · 미입금 취소 '+dropped.length:'')));
 
       /* 주 2회 이상 운영해도 날짜별 명단이 섞이지 않도록
          각 날짜 제목에서 바로 그 날짜 명단표를 받을 수 있게 합니다. */
@@ -1463,20 +1558,22 @@
         }
       }
       wrap.appendChild(h);
-      wrap.appendChild(somoimSummary(list));
+      var metrics=inboxEl('div','ux-metrics');metrics.append(uxMetric('참가 확정 · 스태프 포함',confirmedN+' / '+list.length),uxMetric('입금 완료 · 일반',paidN+'명'),uxMetric('소개 승인 · 무료',freeN+'명'),uxMetric('현장결제 예정',onsiteN+'명'));wrap.appendChild(metrics);
+      var extras=uxDisclosure('운영 세부 정보 · 음료 및 소모임');extras.appendChild(somoimSummary(list));
 
       /* 카페에 미리 알려주실 잔 수 */
       var tally = document.createElement('p');
       tally.className = 'sg-tally';
       tally.textContent = sgDrinkTally(list);
-      wrap.appendChild(tally);
+      extras.appendChild(tally);
 
       /* 수량이 정해진 음료를 그 날짜에 한해 닫습니다 */
-      if (/^\d{4}-\d{2}-\d{2}$/.test(k)) wrap.appendChild(soldoutRow(k));
+      if (/^\d{4}-\d{2}-\d{2}$/.test(k)) extras.appendChild(soldoutRow(k));
+      wrap.appendChild(extras);
 
       var guests = list.filter(function(r){ return +r.staff !== 1; });
       var staff  = list.filter(function(r){ return +r.staff === 1; });
-      guests.forEach(function(r){ wrap.appendChild(sgRow(r)); });
+      uxRoster(wrap,k,list);
       if (dropped.length) wrap.appendChild(unpBox(dropped));
       if (/^\d{4}-\d{2}-\d{2}$/.test(k)) {
         wrap.appendChild(staffBox(k, staff));
@@ -1731,7 +1828,7 @@
           blAfterChange();
         }).catch(function(){yes.disabled=false;close.disabled=false;alert('소개 승인 결과를 확인하지 못했습니다. 명단을 새로고침해 주세요.');});
       };
-      b.disabled=true;row.appendChild(panel);
+      b.disabled=true;b.after(panel);
     };
     row.appendChild(b);
     if(r.referral_state==='pending'){
@@ -1880,6 +1977,7 @@
             loadDashboard(true);
             return;
           }
+          if(row._syncMeta)row._syncMeta();
           inp.classList.add('saved'); setTimeout(function(){ inp.classList.remove('saved'); }, 900);
         }).catch(function(){
           inp.classList.remove('saving'); inp.classList.add('bad');
@@ -1999,7 +2097,7 @@
       paintRemindBtn();
     }
     paintPaymentState();
-    friendPair(row,r);
+    /* Pair-level approval lives in the referral board above the roster. */
     friendManual(row,r);
     somoimControl(row,r);
 
@@ -2096,7 +2194,7 @@
     more.addEventListener('click', function(){ var o = row.classList.toggle('open'); more.textContent = o ? '접기 ▴' : '자세히 ▾'; });
     row.appendChild(more);
     row.appendChild(del);
-    return row;
+    uxRow(row,r);return row;
   }
 
 
@@ -2411,7 +2509,7 @@
     ckPaint();
   }
   function ckPay(r){
-    if(friendState(r))return ['referral',friendState(r)];
+    if(friendState(r))return ['referral',CK.lang==='ja'?(r.referral_state==='approved'?'紹介承認・ドリンク無料':'紹介確認中'):r.referral_state==='approved'?'소개 승인 · 음료 무료':'소개 검토 중'];
     if (+r.staff === 1) return ['staff', ckT('payStaff')];
     if (+r.paid === 1) return ['paid', ckT('payPaid')];
     if (+r.onsite === 1) return ['onsite', ckT('payOnsite')];
