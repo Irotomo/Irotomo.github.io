@@ -1046,6 +1046,20 @@
     return d.replace(/-/g,'.')+' ('+wd[dt.getDay()]+')';
   }
   function opsPct(a,b){ return b > 0 ? Math.round(a * 1000 / b) / 10 : null; }
+  /* 소개 승인자는 입금 없이 참가 확정. 입금/현장/무료를 중복 없이 분리합니다. */
+  function sgConfirmed(r){return +r.staff===1||+r.paid===1||+r.onsite===1||r.referral_state==='approved';}
+  function opsPayment(x){
+    if(x.confirmed!=null && x.unpaid!=null) return {confirmed:+x.confirmed||0,unpaid:+x.unpaid||0,free:+x.referral_free||0,pending:+x.referral_pending||0};
+    /* 이전 Worker와도 호환: 명단이 완전한 날짜만 보정합니다. */
+    var rows=(SG.rows||[]).filter(function(r){return r.date===x.date&&+r.staff!==1&&+r.waitlisted!==1;});
+    if(rows.length===+x.guests){
+      return {confirmed:rows.filter(sgConfirmed).length,
+        unpaid:rows.filter(function(r){return !sgConfirmed(r)&&!r.referral_state;}).length,
+        free:rows.filter(function(r){return r.referral_state==='approved';}).length,
+        pending:rows.filter(function(r){return r.referral_state==='pending'&&!sgConfirmed(r);}).length};
+    }
+    return {confirmed:(+x.paid||0)+(+x.onsite||0),unpaid:null,free:0,pending:0};
+  }
 
   /* ── 남은 시간 ────────────────────────────────────────────
      모임까지 며칠인지, 음료 마감(금요일 정오 · 금 휴일 회차는 목요일 정오)까지 몇 시간인지.
@@ -1082,7 +1096,7 @@
 
     next.forEach(function(x){
       var c = opsCountdown(x.date), when = opsDateLabel(x.date).slice(5);
-      var total = +x.guests || 0, onsite = +x.onsite || 0, unpaid = total - (+x.paid || 0) - onsite, waiting=+x.waitlist_count||0;
+      var total = +x.guests || 0, unpaid = opsPayment(x).unpaid, waiting=+x.waitlist_count||0;
       if(waiting>0) out.push(['warn', when+' · 대기 '+waiting+'명 — 취소 자리 발생 시 참가 전환']);
 
       if (unpaid > 0 && c && c.preOpen && c.preHours <= 36)
@@ -1191,7 +1205,7 @@
       var withStaff=total+(+x.staff||0);
       var cd=opsCountdown(x.date);
       var jaPct=total ? Math.round(ja*100/total) : 0, koPct=Math.max(0,100-jaPct);
-      var confirmed=(+x.paid||0)+(+x.onsite||0);
+      var payment=opsPayment(x), confirmed=payment.confirmed;
       var paidPct=opsPct(confirmed,total);
       var repPct=opsPct(+x.repeat_count||0,total);
       var drinks=[];
@@ -1210,7 +1224,7 @@
         +'<div class="ops-big"><b>'+total+'</b><span>명 신청</span></div>'
         +'<div class="ops-kpis">'
         +'<div class="ops-kpi"><span>국적</span><b>🇯🇵 '+ja+' / 🇰🇷 '+ko+'</b></div>'
-        +'<div class="ops-kpi"><span>결제/확정</span><b>입금 '+x.paid+(+x.onsite?' · 현장 '+x.onsite:'')+' / '+total+(paidPct!==null?' · '+paidPct+'%':'')+'</b></div>'
+        +'<div class="ops-kpi"><span>참가확정</span><b>'+confirmed+' / '+total+(paidPct!==null?' · '+paidPct+'%':'')+'</b><div>입금 '+x.paid+' · 현장 '+(+x.onsite||0)+' · 무료 '+payment.free+(payment.pending?' · 소개 검토 '+payment.pending:'')+'</div></div>'
         +'<div class="ops-kpi"><span>신규</span><b>'+x.new_count+'명</b></div>'
         +'<div class="ops-kpi"><span>재참가</span><b>'+x.repeat_count+'명'+(repPct!==null?' · '+repPct+'%':'')+'</b></div>'
         +'</div><div class="ops-balance"><i class="ja" style="width:'+jaPct+'%"></i><i class="ko" style="width:'+koPct+'%"></i></div>'
@@ -1220,7 +1234,7 @@
 
     var recent=d.recent||[], marked=recent.filter(function(x){return (+x.attended||0)>0;});
     var sumGuests=0,sumPaid=0,sumAtt=0,sumNo=0;
-    marked.forEach(function(x){var conf=(+x.paid||0)+(+x.onsite||0);sumGuests+=+x.guests||0;sumPaid+=conf;sumAtt+=+x.attended||0;sumNo+=Math.max(0,conf-(+x.attended||0));});
+    marked.forEach(function(x){var conf=opsPayment(x).confirmed;sumGuests+=+x.guests||0;sumPaid+=conf;sumAtt+=+x.attended||0;sumNo+=Math.max(0,conf-(+x.attended||0));});
     var ar=opsPct(sumAtt,sumGuests), cr=opsPct(sumAtt,sumPaid);
     var nr=opsPct(sumNo,sumPaid);
     avgBox.innerHTML='<div><span>최근 평균 출석</span><b>'+(marked.length?(Math.round(sumAtt/marked.length*10)/10)+'명':'—')+'</b></div>'
@@ -1230,13 +1244,13 @@
 
     if(!recent.length){ histBox.innerHTML='<div class="ops-empty">지난 모임 기록이 없습니다.</div>'; return; }
     histBox.innerHTML='<div class="ops-table-wrap"><table class="ops-table"><thead><tr>'
-      +'<th>날짜</th><th>신청</th><th>입금/현장</th><th>출석</th><th>노쇼</th><th>출석률</th><th>신규/재참가</th>'
+      +'<th>날짜</th><th>신청</th><th>입금/현장/무료</th><th>출석</th><th>노쇼</th><th>출석률</th><th>신규/재참가</th>'
       +'</tr></thead><tbody>'+recent.map(function(x){
-        var confirmed=(+x.paid||0)+(+x.onsite||0);
+        var payment=opsPayment(x), confirmed=payment.confirmed;
         var recorded=(+x.attended||0)>0, no=recorded?Math.max(0,confirmed-(+x.attended||0)):null;
         var r1=recorded?opsPct(+x.attended||0,+x.guests||0):null, r2=recorded?opsPct(+x.attended||0,confirmed):null;
         var noRate=recorded?opsPct(no,confirmed):null;
-        return '<tr><td>'+esc(opsDateLabel(x.date))+'</td><td data-l="신청">'+x.guests+'</td><td data-l="입금/현장">'+x.paid+' / '+(+x.onsite||0)+'</td>'
+        return '<tr><td>'+esc(opsDateLabel(x.date))+'</td><td data-l="신청">'+x.guests+'</td><td data-l="입금/현장/무료">'+x.paid+' / '+(+x.onsite||0)+' / '+payment.free+'</td>'
           +'<td data-l="출석" class="'+(recorded?'':'muted')+'">'+(recorded?x.attended:'미기록')+'</td>'
           +'<td data-l="노쇼" class="'+(recorded?'':'muted')+'">'+(recorded?no:'—')
           +(noRate===null?'':' <i class="ops-sub">'+noRate+'%</i>')+'</td>'
@@ -1412,12 +1426,16 @@
       var gN = list.length - sN;
       var paidN = list.filter(function(x){ return +x.staff !== 1 && +x.paid === 1; }).length;
       var onsiteN = list.filter(function(x){ return +x.staff !== 1 && +x.onsite === 1; }).length;
+      var freeN = list.filter(function(x){return +x.staff!==1&&+x.waitlisted!==1&&x.referral_state==='approved';}).length;
+      var confirmedN=list.filter(function(x){return +x.waitlisted!==1&&sgConfirmed(x);}).length;
       var attN = list.filter(function(x){ return +x.staff !== 1 && +x.attended === 1; }).length;
       var jaN = list.filter(function(x){ return /日本|일본/.test(x.nat || ''); }).length;
       h.innerHTML = '<b>' + label + '</b><span>전체 ' + list.length
                   + ' · 일본 ' + jaN + ' · 한국 ' + (list.length - jaN)
                   + '</span><span>입금 ' + paidN + '/' + gN
                   + (onsiteN ? ' · 현장 ' + onsiteN : '')
+                  + (freeN ? ' · 무료 ' + freeN : '')
+                  + ' · 참가확정 ' + confirmedN + '/' + list.length
                   + ' · 출석 ' + attN + '/' + gN
                   + (sN ? ' · 스탭 ' + sN : '')
                   + (list.some(function(x){ return x.absence; }) ? ' · 불참 ' + list.filter(function(x){ return x.absence; }).length : '')
@@ -2110,7 +2128,7 @@
     });
     var all=(SG.rows||[]).filter(function(r){return r.date===d&&+r.waitlisted!==1;});
     var done=all.filter(function(r){return +r.attended===1;}).length;
-    var confirmed=all.filter(function(r){return +r.staff===1||+r.paid===1||+r.onsite===1;}).length;
+    var confirmed=all.filter(sgConfirmed).length;
     sum.innerHTML='<span>출석 '+done+'/'+all.length+'</span><span>참가확정 '+confirmed+'/'+all.length+'</span>';
     box.innerHTML='';
     if(!rows.length){box.innerHTML='<p class="seat-empty">표시할 참가자가 없습니다.</p>';return;}
@@ -2122,7 +2140,7 @@
       meta.textContent=(+r.staff===1?'스탭 · ':'')+(seatIsJa(r)?'일본':'한국');
       info.appendChild(n);info.appendChild(meta);
       var pay=document.createElement('span');
-      pay.className='checkin-pay'+((+r.staff===1||+r.paid===1)?' ok':(+r.onsite===1?' onsite':''));
+      pay.className='checkin-pay'+((+r.staff===1||+r.paid===1||r.referral_state==='approved')?' ok':(+r.onsite===1?' onsite':''));
       pay.textContent=friendState(r)||(+r.staff===1?'스탭':(+r.paid===1?'입금':(+r.onsite===1?'현장결제 승인':'미입금')));
       var go=document.createElement('button');go.type='button';go.className='checkin-go';
       go.textContent=+r.attended===1?'출석 완료':'출석 체크';
@@ -2790,7 +2808,7 @@
       /* 기한 후 취소 · 무단 불참으로 표시한 사람은 자리 배정에서 뺍니다 (2026-10-10) */
       if (r.absence) return false;
       if (!paidOnly) return true;
-      return r.referral_state==='approved'||+r.staff===1 || +r.paid===1 || +r.onsite===1;
+      return sgConfirmed(r);
     });
   }
 
