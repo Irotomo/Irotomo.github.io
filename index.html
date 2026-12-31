@@ -5276,10 +5276,12 @@ window.IROLANG = (function(){
     var blocked = false;
 
     var shut = (date && CLOSED[date]) || [];
+    var drinkCaps = (date && DRINK_CAPS[date]) || {};
     Array.prototype.forEach.call(dr.options, function(o){
       if (!o.value) return;
       var pre = PREORDER_DRINKS.indexOf(o.value) >= 0;
-      var soldout = shut.indexOf(o.value) >= 0;
+      var limit = drinkCaps[o.value];
+      var soldout = shut.indexOf(o.value) >= 0 || !!(limit && +limit.remaining <= 0);
       var off = soldout || (pre && !open);
       o.disabled = off;
       var t = DRINK_LABEL[o.value];
@@ -5329,6 +5331,7 @@ window.IROLANG = (function(){
   var COUNTS = {};
   var CAPACITY = {};   /* 날짜별 {capacity,waitlist_on} */
   var CLOSED = {};      /* 날짜별로 닫아 둔 음료 — { '2026-09-13': ['lime'] } */
+  var DRINK_CAPS = {};   /* 날짜별 음료 수량 — 수동 품절 및 기존 주문 검토와 분리 */
   function applyDrinkCatalog(items){
     if (!Array.isArray(items) || !items.length) return;
     DRINK_CATALOG=items.slice();
@@ -5744,6 +5747,7 @@ window.IROLANG = (function(){
       try { seatLinkCheck(); } catch (e) {}
       if (d.drinks) applyDrinkCatalog(d.drinks);
       EARLY = d.early || {}; window.IRO_EARLY = EARLY;
+      if (d.drink_caps) DRINK_CAPS = d.drink_caps;
       if (d.closed) { CLOSED = d.closed; try { syncDrinks(); } catch (e) {} }
       if (d.last) LAST = d.last;
       paintLast();
@@ -5860,7 +5864,7 @@ window.IROLANG = (function(){
         if (MSG[code]) {
           if(code==='drink_soldout'||code==='drink_closed'||code==='drink_unavailable'){
             fetch(API+'?action=content&t='+Date.now()).then(function(r){return r.json();}).then(function(d){
-              if(d&&d.ok){if(d.drinks)applyDrinkCatalog(d.drinks);if(d.closed)CLOSED=d.closed;if(d.early){EARLY=d.early;window.IRO_EARLY=EARLY;}syncDrinks();}
+              if(d&&d.ok){if(d.drinks)applyDrinkCatalog(d.drinks);if(d.closed)CLOSED=d.closed;if(d.drink_caps)DRINK_CAPS=d.drink_caps;if(d.early){EARLY=d.early;window.IRO_EARLY=EARLY;}syncDrinks();}
             }).catch(function(){});
           }
           alert(MSG[code]); return;
@@ -5907,7 +5911,7 @@ window.IROLANG = (function(){
     ADMIN_JS.wait.push(then);
     if (ADMIN_JS.state === 1) return;
     ADMIN_JS.state = 1;
-    fetch('admin-tools.js?v=drink-review-v1', { cache: 'no-cache' })
+    fetch('admin-tools.js?v=drink-caps-v1', { cache: 'no-cache' })
       .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
       .then(function(src){
         adminEval(src);

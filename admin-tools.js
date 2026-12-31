@@ -826,13 +826,14 @@
     apiPost({ action:'meetups', token: ADMIN.token }).then(function(d){
       if (!d || !d.ok) throw new Error((d && d.error) || 'fail');
       if (d.drinks) adminApplyCatalog(d.drinks);
-      paintMeetups(d.dates || []);
+      if (d.drink_caps) DRINK_CAPS=d.drink_caps;
+      paintMeetups(d.dates || [], !!d.drink_caps);
     }).catch(function(e){
       $a('mt-list').innerHTML = '<p class="sg-dg-note">불러오지 못했습니다 (' + e.message + ')</p>';
     });
   }
 
-  function paintMeetups(list){
+  function paintMeetups(list, capsSupported){
     ADMIN_MEETUP_DATES = (list || [])
       .filter(function(m){ return m && /^\d{4}-\d{2}-\d{2}$/.test(String(m.date||'')) && !m.off; })
       .map(function(m){ return String(m.date); });
@@ -885,6 +886,24 @@
           }).finally(function(){b.disabled=false;});
         });
         dbox.appendChild(b);
+        if (capsSupported) {
+          var limit=(DRINK_CAPS[m.date]||{})[p[0]];
+          var limitBox=document.createElement('label');
+          limitBox.style.cssText='display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:3px 6px;border:1px solid #e5e7eb;border-radius:8px';
+          var info=document.createElement('span');
+          info.textContent=limit ? limit.n+'/'+limit.capacity+'잔'+(+limit.remaining<=0?' · 자동 품절':'') : '수량 제한 없음';
+          var qty=document.createElement('input');qty.type='number';qty.min='0';qty.max='999';qty.step='1';qty.value=limit?limit.capacity:0;
+          qty.style.cssText='width:58px;padding:3px';qty.setAttribute('aria-label',p[1]+' 최대 수량');qty.title='0 = 제한 없음. 기존 신청은 유지합니다.';
+          qty.addEventListener('change',function(){
+            var n=Number(qty.value);if(qty.value===''||!Number.isInteger(n)||n<0||n>999){qty.value=limit?limit.capacity:0;return;}
+            qty.disabled=true;apiPost({action:'drink_cap_set',token:ADMIN.token,date:m.date,drink:p[0],capacity:n}).then(function(res){
+              if(!res||!res.ok)throw Error(res&&res.error||'fail');
+              DRINK_CAPS=res.drink_caps||{};limit=(DRINK_CAPS[m.date]||{})[p[0]];
+              info.textContent=limit?limit.n+'/'+limit.capacity+'잔'+(+limit.remaining<=0?' · 자동 품절':''):'수량 제한 없음';
+              try{syncDrinks();}catch(e){}if($a('sg-body')&&SG.rows.length)paintSg();
+            }).catch(function(e){qty.value=limit?limit.capacity:0;alert('음료 수량 저장 실패: '+e.message);}).finally(function(){qty.disabled=false;});
+          });limitBox.appendChild(info);limitBox.appendChild(qty);dbox.appendChild(limitBox);
+        }
       });
       row.appendChild(dbox);
 
@@ -1020,6 +1039,7 @@
       sgSetRows(d.rows);
       try { afterSeed(); } catch (e) {}
       if (d.closed) CLOSED = d.closed;   /* 품절 버튼 상태 */
+      if (d.drink_caps) DRINK_CAPS=d.drink_caps;
       if (d.drinks) adminApplyCatalog(d.drinks);
       fillDigest(d.digest); paintSg(); seatFillDates();
     }).catch(function(e){
@@ -1279,6 +1299,7 @@
       sgSetRows(d.rows);
       try { afterSeed(); } catch (e) {}
       if (d.closed) CLOSED = d.closed;   /* 품절 버튼 상태 */
+      if (d.drink_caps) DRINK_CAPS=d.drink_caps;
       if (d.drinks) adminApplyCatalog(d.drinks);
       fillDigest(d.digest); sgFillDays(); paintSg(); seatFillDates(); checkinFillDates(); checkinPaint(); loadDashboard(true);
     }).catch(function(e){
@@ -1682,7 +1703,7 @@
                 date: date, name: v, nat: nat.value, drink: pick.value })
         .then(function(d){
           add.disabled = false;
-          if (!d || !d.ok) throw new Error((d&&d.error)==='full'?'스탭 포함 정원에 도달해 추가할 수 없습니다.':((d && d.error) || 'fail'));
+          if (!d || !d.ok) throw new Error((d&&d.error)==='full'?'스탭 포함 정원에 도달해 추가할 수 없습니다.':(d&&d.error)==='drink_soldout'?'해당 음료 수량이 마감되었습니다.':((d && d.error) || 'fail'));
           loadSignups();
         })
         .catch(function(e){ add.disabled = false; alert('추가하지 못했습니다. (' + fail(e) + ')'); });
@@ -1708,7 +1729,9 @@
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'so-chip' + (on ? ' on' : '');
-      b.textContent = SG_DRINK[id] + (on ? ' 품절' : '');
+      var lim=(DRINK_CAPS[date]||{})[id];
+      b.textContent = SG_DRINK[id] + (on ? ' 수동 품절' : '') + (lim?' · '+lim.n+'/'+lim.capacity+'잔'+(+lim.remaining<=0?' 자동 품절':''):'');
+      b.title='수동 품절은 기존 주문 변경 안내용입니다. 수량 자동 품절은 별도입니다.';
       b.addEventListener('click', function(){
         var cur = (CLOSED[date] || []).slice();
         var i = cur.indexOf(id);
@@ -1979,7 +2002,7 @@
           if (!d || !d.ok) {
             inp.classList.add('bad');
             inp.value=before;
-            alert((d.error==='drink_unavailable'?'해당 음료가 품절·숨김·신청 마감 상태입니다. 다른 음료를 선택해 주세요.':'변경사항을 저장하지 못했습니다. ('+(d.error||'fail')+')'));
+            alert(((d.error==='drink_unavailable'||d.error==='drink_soldout')?'해당 음료가 품절·숨김·신청 마감 상태입니다. 다른 음료를 선택해 주세요.':'변경사항을 저장하지 못했습니다. ('+(d.error||'fail')+')'));
             return;
           }
           inp.classList.remove('bad'); r[c[0]] = inp.value;
@@ -2737,6 +2760,7 @@
       if (CK.pending) return;
       sgSetRows(d.rows);
       if (d.closed) CLOSED=d.closed;
+      if (d.drink_caps) DRINK_CAPS=d.drink_caps;
       if (d.drinks) adminApplyCatalog(d.drinks);
       ckFillDates(); ckPaint(); try { checkinPaint(); } catch (e) {}
     }).catch(function(e){ if (manual) alert(ckT('eList') + ' (' + e.message + ')'); })
