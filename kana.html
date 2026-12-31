@@ -18,16 +18,19 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#141B2E">
+<meta name="theme-color" content="#19253B">
+<meta name="description" content="이로토모 일본어 가나(히라가나·가타카나) 획순 보고 따라 쓰기 연습 페이지.">
+<link rel="icon" href="favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>가나 쓰기 — 획순 보고 따라 쓰기</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@600&display=swap" rel="stylesheet">
 <style>
   :root{
-    --kon:#141B2E; --kon-deep:#0E1424; --panel:#1D2740;
+    --kon:#19253B; --kon-deep:#111B2D; --panel:#24324E;
     --washi:#EFE9DB; --rule:#C4B79C; --ghost:#C9BEA6; --sumi:#23252B;
-    --karashi:#E0A93B; --muted:#8993AE; --line:rgba(255,255,255,.09);
+    --karashi:#EFCF87; --muted:#97A2BC; --line:rgba(255,255,255,.1);
     --ui:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR",sans-serif;
   }
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -42,20 +45,33 @@
   }
 
   header{padding:12px 14px 9px;border-bottom:1px solid var(--line);flex:none}
-  .title-row{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:10px}
+  .title-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+  .title-left{display:flex;align-items:center;gap:10px;min-width:0}
+  .home-back{
+    display:inline-flex;align-items:center;gap:4px;
+    padding:4px 10px;border-radius:999px;
+    background:var(--kon-deep);border:1px solid var(--line);
+    color:#D7DFEE;text-decoration:none;font:600 11.5px var(--ui);white-space:nowrap;
+  }
+  .home-back:hover{border-color:var(--karashi);color:var(--karashi)}
   h1{font-size:16px;font-weight:700;letter-spacing:-.3px}
   h1 span{font-family:"Klee One",serif;color:var(--karashi);margin-right:6px}
-  .counter{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .counter{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 
   .seg{display:flex;background:var(--kon-deep);border:1px solid var(--line);border-radius:10px;padding:3px;margin-bottom:8px}
   .seg button{flex:1;background:none;border:0;color:var(--muted);font:600 13px var(--ui);padding:7px 0;border-radius:7px;cursor:pointer}
   .seg button[aria-pressed="true"]{background:var(--panel);color:#fff}
 
-  .chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;touch-action:pan-x}
+  .chips{
+    display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;touch-action:pan-x;
+    padding-right:22px;
+    -webkit-mask-image:linear-gradient(90deg,#000 0%,#000 calc(100% - 22px),transparent 100%);
+    mask-image:linear-gradient(90deg,#000 0%,#000 calc(100% - 22px),transparent 100%);
+  }
   .chips::-webkit-scrollbar{display:none}
   .chips button{
     flex:none;background:var(--kon-deep);border:1px solid var(--line);color:var(--muted);
-    font:600 12px var(--ui);padding:6px 12px;border-radius:20px;cursor:pointer;white-space:nowrap;
+    font:600 12px var(--ui);padding:6px 11px;border-radius:20px;cursor:pointer;white-space:nowrap;
   }
   .chips button[aria-pressed="true"]{background:var(--karashi);border-color:var(--karashi);color:#1A1206}
 
@@ -123,7 +139,10 @@
 
 <header>
   <div class="title-row">
-    <h1><span>書</span>가나 쓰기</h1>
+    <div class="title-left">
+      <a class="home-back" href="index.html">← 이로토모</a>
+      <h1><span>書</span>가나 쓰기</h1>
+    </div>
     <div class="counter" id="counter">1 / 46</div>
   </div>
   <div class="seg" role="group" aria-label="문자 종류">

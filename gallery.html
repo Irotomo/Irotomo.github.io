@@ -7,6 +7,18 @@
 <title>지난 모임 사진 | 이로토모 · いろとも</title>
 <link rel="canonical" href="https://irotomo.com/gallery.html">
 <link rel="icon" href="favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#FAF7EF">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="いろとも 이로토모">
+<meta property="og:url" content="https://irotomo.com/gallery.html">
+<meta property="og:title" content="지난 모임 사진 | 이로토모 · いろとも">
+<meta property="og:description" content="이로토모 한일교류회 지난 모임 사진을 날짜별로 볼 수 있습니다.">
+<meta property="og:image" content="https://irotomo.com/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@irotomokr">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <style>
 :root{--navy:#252e50;--ink:#192237;--muted:#69728a;--border:#e1e3e9;--cream:#fffdf8}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:#fff;color:var(--ink);font-family:'Apple SD Gothic Neo','Noto Sans KR','Hiragino Kaku Gothic ProN',Meiryo,system-ui,sans-serif;line-height:1.6}
@@ -50,12 +62,13 @@ html body footer .foot-meta{color:#B9C0D6!important}
 html body footer a{color:#DDE2EF!important}
 html body footer a:hover{color:#DFA53A!important}
 </style>
+<link rel="stylesheet" href="iro-subpage.css?v=20261231">
 </head>
 <body data-design="editorial" data-lang="ko">
 <header><nav class="nav wrap"><a class="brand" href="index.html"><img src="logo.png" alt="" width="30" height="30"><span class="linked-brand-name"><span class="ko">이로토모</span><span class="ja">いろとも</span></span></a><a class="go-back" href="index.html#gallery"><span class="ko">← 홈페이지</span><span class="ja">← ホームページ</span></a><div class="lang" aria-label="언어 선택"><button type="button" data-language="ko" class="on">한국어</button><button type="button" data-language="ja">日本語</button></div></nav></header>
 <section class="hero"><div class="wrap"><span class="eyebrow">IROTOMO PHOTO ARCHIVE</span><h1><span class="ko">지난 모임 사진</span><span class="ja">これまでの交流会の写真</span></h1><p class="intro"><span class="ko">지난 모임 사진을 모아뒀어요. 날짜를 골라 그날의 분위기를 살펴보세요.</span><span class="ja">これまでの交流会の写真を集めました。開催日を選んで、その日の様子をご覧ください。</span></p><p class="safe-note"><span class="ko">사진 속 참가자들의 얼굴은 가렸습니다.</span><span class="ja">参加者のお顔を隠した写真を掲載しています。</span></p></div></section>
 <main class="wrap"><div class="filters"><label for="date-filter"><span class="ko">모임 날짜</span><span class="ja">開催日</span></label><select id="date-filter"><option value="">すべての開催日</option></select><span class="total" id="total"></span></div><p class="state" id="state" role="status" aria-live="polite"></p><div id="albums"></div><button id="more" type="button" class="more"><span class="ko">사진 더 보기</span><span class="ja">写真をもっと見る</span></button></main>
-<footer><div class="wrap"><span class="ko">이로토모 · 매주 일요일 15:00–17:30</span><span class="ja">いろとも · 毎週日曜 15:00–17:30</span></div></footer>
+<footer><div class="wrap sub-foot-inner"><div><span class="ko">이로토모 · 매주 일요일 15:00–17:30</span><span class="ja">いろとも · 毎週日曜 15:00–17:30</span></div><div class="sub-foot-links"><a href="https://instagram.com/irotomokr">Instagram</a><a href="https://www.threads.net/@irotomokr">Threads</a><a href="https://x.com/irotomokr">X</a><a href="mailto:info@irotomo.com">Contact</a><a href="privacy.html"><span class="ko">개인정보처리방침</span><span class="ja">プライバシーポリシー</span></a></div></div></footer>
 <dialog class="viewer" id="viewer" aria-label="사진 크게 보기"><div class="viewer-inner"><div class="viewer-head"><button id="close-viewer" type="button"><span class="ko">닫기 ✕</span><span class="ja">閉じる ✕</span></button></div><img id="viewer-image" alt=""><div class="viewer-bottom" id="viewer-caption"></div></div></dialog>
 <script>
 (function(){

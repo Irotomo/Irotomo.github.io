@@ -129,3 +129,18 @@ body:not(.admin-on) #top #hero-visual.has-hero::before,body:not(.admin-on) #top 
   body:not(.admin-on) #top #next-meeting .next-actions :is(#next-meeting-apply,.hero-photo-link){min-height:44px!important;padding:7px 8px!important;letter-spacing:-.015em}
   body:not(.admin-on) #top #next-meeting .next-actions #next-meeting-apply[hidden]+.hero-photo-link{grid-column:1/-1}
 }
+
+/* 2026-12-31 polish: emblem contrast on navy hero, Facts line breaks, and mobile floating bot clearance. */
+body:not(.admin-on) #top .hero-logo:not(.has-hero){
+  background-color:var(--ui-cream);
+  border:1px solid #bc9b62;
+  border-radius:50%;
+  padding:16px;
+  background-origin:content-box;
+  box-shadow:0 18px 42px -24px rgba(0,0,0,.55);
+}
+body:not(.admin-on) #top .hero-bottom .facts dd{white-space:pre-line}
+@media(max-width:960px){
+  body:not(.admin-on) #top .hero-proof{padding-left:0}
+  body:not(.admin-on) #top #apply{padding-bottom:84px}
+}
