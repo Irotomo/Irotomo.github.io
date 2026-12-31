@@ -879,7 +879,7 @@
             if(!x||!x.ok) throw Error(x&&x.error||'fail');
             m.closed=requested.slice();
             if(requested.length) CLOSED[m.date]=requested.slice(); else delete CLOSED[m.date];
-            paint();try{syncDrinks();}catch(e){}
+            paint();try{syncDrinks();}catch(e){}if($a('sg-body')&&SG.rows.length)paintSg();checkinPaint();if($a('ck-list'))ckPaint();
           }).catch(function(e){
             shut=(m.closed||[]).slice();paint();alert('품절 상태 저장 실패: '+e.message);
           }).finally(function(){b.disabled=false;});
@@ -1389,6 +1389,22 @@
   (function(){var sheet=document.createElement('style');sheet.id='iro-admin-ux-style';sheet.textContent="#adm-signups{--ux-ink:#172333;--ux-sub:#4c5b6e;--ux-border:#dce3ec;--ux-bg:#f4f7fb;--ux-blue:#164eb8}\nbody.admin-on #adm-signups .sign-card{background:var(--ux-bg);color:var(--ux-ink)}\nbody.admin-on #adm-signups .stats-head{background:white;border-bottom:1px solid var(--ux-border)}\nbody.admin-on #adm-signups #sg-tabs{gap:4px}\nbody.admin-on #adm-signups #sg-tabs button{border-radius:10px;color:var(--ux-sub);min-height:44px;border:0}\nbody.admin-on #adm-signups #sg-tabs button[aria-pressed=true]{color:#143e87;background:#e8efff;border:0}\n#adm-signups :is(button,select,input,a,summary):focus-visible,#ck :is(button,select,input):focus-visible{outline:3px solid #2b69ce;outline-offset:2px}\n#adm-signups .sg-day{border:1px solid var(--ux-border);border-radius:20px;background:white;padding:clamp(10px,2vw,22px);margin:14px 0}\n#adm-signups .sg-day-h{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:0 0 12px;margin:0;border:0;background:none}\n#adm-signups .sg-day-h>b{font-size:20px;letter-spacing:-.04em;color:var(--ux-ink)}\n#adm-signups .sg-day-h>.ux-day-note{color:var(--ux-sub);font-weight:500;margin-right:auto}\n#adm-signups .ux-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 12px}\n#adm-signups .ux-metric{padding:12px 14px;border:1px solid var(--ux-border);border-radius:12px;display:grid;gap:4px;min-width:0}\n#adm-signups .ux-metric:first-child{background:#ecf2ff;border-color:#d6e3ff}\n#adm-signups .ux-metric small,#adm-signups .ux-meta,#adm-signups .ux-note,#adm-signups .ux-sectionhead small,#adm-signups .ux-pair-who small{font-size:12px;line-height:1.5;color:var(--ux-sub)}\n#adm-signups .ux-metric strong{font-size:21px;line-height:1.18;color:var(--ux-ink)}\n#adm-signups .ux-sectionhead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}\n#adm-signups .ux-sectionhead h4{font-size:16px;letter-spacing:-.025em;margin:0;color:var(--ux-ink)}\n#adm-signups .ux-pairs{padding:14px 16px;background:#f2f5fc;border:1px solid #dde5f0;border-radius:14px;margin:14px 0}\n#adm-signups .ux-pair{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:9px 0}\n#adm-signups .ux-pair+.ux-pair{border-top:1px solid var(--ux-border)}\n#adm-signups .ux-pair-names,#adm-signups .ux-chips,#adm-signups .ux-actions,#adm-signups .ux-history{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0}\n#adm-signups .ux-pair-names{gap:14px;flex:1 1 270px}\n#adm-signups .ux-pair-who,#adm-signups .ux-identity{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}\n#adm-signups .ux-pair-who strong{font-size:15px;color:var(--ux-ink)}\n#adm-signups .ux-arrow{color:#526688;font-size:17px}\n#adm-signups .ux-quick{padding:3px 16px;display:flex;flex-wrap:wrap;gap:6px}#adm-signups .ux-quick:empty{display:none}#adm-signups .ux-quick :is(button,label){min-height:44px;font-size:13px;cursor:pointer}#adm-signups .ux-list{margin:18px 0;padding:0}#adm-signups .ux-fold,#adm-signups .ux-manage,#adm-signups .ux-edit,#adm-signups .ux-danger{margin-block:0;border-radius:0;box-shadow:none}#adm-signups .ux-fold{margin-block:8px;border-radius:10px}#adm-signups .sg-day>.sg-day-h{position:static;background:white}#adm-signups .ux-record summary{padding-block:6px;box-sizing:border-box}#adm-signups .ux-record{line-height:1.45}\n#adm-signups .ux-results{display:grid;gap:8px}\n#adm-signups .ux-record{display:block;background:#fff;border:1px solid var(--ux-border);border-radius:13px;margin:0;padding:0;min-width:0}\n#adm-signups .ux-person{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px 5px}\n#adm-signups .ux-name{font-size:16px;font-weight:750;color:var(--ux-ink);letter-spacing:-.02em}\n#adm-signups .ux-chip{display:inline-flex;align-items:center;line-height:1.4;font-weight:700;font-size:12px;padding:4px 9px;border-radius:7px;background:#edf0f4;color:#465569;overflow-wrap:anywhere}\n#adm-signups .ux-free{background:#efeafd;color:#563897}\n#adm-signups .ux-paid,#adm-signups .ux-pass{background:#e3f4ea;color:#19623f}\n#adm-signups .ux-onsite{background:#e8efff;color:#1e498c}\n#adm-signups .ux-review,#adm-signups .ux-unpaid{background:#fff1d9;color:#80510a}\n#adm-signups .ux-warn{background:#fff0ed;color:#963c35}\n#adm-signups .ux-picker{min-height:44px;max-width:100%;background:white;color:var(--ux-ink);border:1px solid var(--ux-border);border-radius:9px;padding:0 10px;font:inherit;font-size:13px}\n#adm-signups .ux-manage{padding:0 16px 3px}\n#adm-signups :is(.ux-fold,.ux-manage,.ux-edit,.ux-danger)>summary{cursor:pointer;min-height:44px;align-content:center;font-size:13px;font-weight:650;color:var(--ux-blue);overflow-wrap:anywhere}\n#adm-signups .ux-fold{background:var(--ux-bg);border-radius:10px;margin:8px 0;padding:0 12px}\n#adm-signups .ux-fold>summary{color:var(--ux-sub)}\n#adm-signups .ux-manage[open]>summary{margin-bottom:5px;border-bottom:1px solid var(--ux-border)}\n#adm-signups .ux-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:5px 0 12px}\n#adm-signups .ux-fields .sg-f{display:flex;min-width:0;grid-column:auto}\n#adm-signups .ux-fields .sg-f :is(select,input,textarea){max-width:100%;width:100%;min-height:44px}\n#adm-signups .ux-actions{padding:4px 0;gap:8px}\n#adm-signups .ux-actions :is(button,label),#adm-signups .ux-approve{min-height:44px;max-width:100%;width:auto;margin:0;font-size:13px}\n#adm-signups .ux-actions [hidden]{display:none!important}\n#adm-signups .ux-approve{padding:8px 12px;border-radius:9px;border:0;color:white;background:#2154af;font-weight:700;cursor:pointer}\n#adm-signups .ux-history{margin:8px 0}#adm-signups .ux-history:empty{display:none}\n#adm-signups .ux-danger{border-top:1px solid var(--ux-border)}#adm-signups .ux-danger>summary{color:#8d3c39}\n#adm-signups .ux-empty{padding:18px;background:var(--ux-bg);border-radius:10px;text-align:center;color:var(--ux-sub)}\n#adm-signups #ops-todo{gap:7px}#adm-signups #ops-next .ops-card{border:1px solid var(--ux-border);border-radius:18px}\n#adm-signups #ops-todo .ux-queue{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}\n#adm-signups .ux-queue button{border:1px solid #b6c8e9;background:white;color:#214b8f;border-radius:8px;padding:6px 12px;min-height:44px;cursor:pointer}\n#ck .ck-r:focus-within{outline:2px solid #7cafff;outline-offset:2px}\n@media(max-width:650px){#adm-signups .ux-person{align-items:flex-start;flex-direction:column;gap:8px;padding:12px 12px 3px}#adm-signups .ux-manage{padding:0 12px 3px}#adm-signups .ux-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}#adm-signups .ux-fields{grid-template-columns:repeat(2,minmax(0,1fr))}#adm-signups .ux-pairs{padding:12px}#adm-signups .ux-pair{gap:5px}#adm-signups .ux-pair-names{flex-basis:100%}#adm-signups .ux-sectionhead small{flex-basis:100%}}\n@media(max-width:360px){#adm-signups .ux-fields{grid-template-columns:1fr}}";if(!document.getElementById(sheet.id))document.head.appendChild(sheet);})();
   /* admin-ux: presentation only; the Worker remains the source of truth. */
   var uxFilters = new Map();
+  /* Manual date-specific closure, not the ordinary preorder deadline. */
+  function drinkNeedsReview(r){
+    return !!(r && r.date && r.drink && !r.absence &&
+      Array.isArray(CLOSED[r.date]) && CLOSED[r.date].includes(r.drink));
+  }
+  function drinkReviewLabel(r,lang){
+    var d=(ADMIN_DRINK_CATALOG||[]).find(function(x){return x.id===r.drink;});
+    return d&&d.preorder ? (lang==='ja'?'ドリンク変更が必要':'음료 변경 필요')
+      : (lang==='ja'?'完売ドリンク要確認':'품절 음료 확인 필요');
+  }
+  function drinkReviewBadge(r,lang){
+    var b=inboxEl('span','iro-drink-review','● '+drinkReviewLabel(r,lang));
+    b.style.cssText='display:inline-flex;align-items:center;max-width:100%;width:max-content;white-space:normal;overflow-wrap:anywhere;background:#fff1d7;color:#854b00;border:1px solid #f0c47d;border-radius:7px;padding:3px 8px;font-size:12px;font-weight:750;line-height:1.35;margin:3px 0;';
+    b.title=lang==='ja'?'選択したドリンクはこの開催日に完売設定されています。スタッフが確認してください。':'이 날짜에 선택 음료가 품절 처리되어 운영진 확인이 필요합니다.';
+    return b;
+  }
   function uxDisclosure(title,cls){
     var d=inboxEl('details',cls||'ux-fold'); d.appendChild(inboxEl('summary','',title));return d;
   }
@@ -1408,6 +1424,7 @@
     var pay=uxPay(r);
     identity.appendChild(inboxEl('strong','ux-name',uxName(r)));
     var meta=inboxEl('small','ux-meta');function syncMeta(){var nick=String(r.memo||'').match(/^소모임 닉네임: ([^\r\n]+)/);meta.textContent=[uxNat(r),SG_DRINK[r.drink]||r.drink||'음료 미선택',nick&&'소모임 '+nick[1]].filter(Boolean).join(' · ');}syncMeta();row._syncMeta=syncMeta;identity.appendChild(meta);
+    if(drinkNeedsReview(r))chips.appendChild(drinkReviewBadge(r,'ko'));
     chips.appendChild(uxChip(pay[0],pay[1]));
     if(friendState(r)&&+r.paid===1&&pay[0]!=='paid')chips.appendChild(uxChip('paid','입금 기록 있음'));
     if(r.referral_state==='pending'&&pay[0]!=='review')chips.appendChild(uxChip('review','소개 검토 중'));
@@ -1468,7 +1485,7 @@
     var section=inboxEl('section','ux-list'),bar=inboxEl('div','ux-sectionhead'),filter=inboxEl('select','ux-picker');
     filter.setAttribute('aria-label',day+' 참가자 상태 필터');
     var modes=[
-      ['all','전체 참가자',function(){return true;}],['review','소개 검토',function(x){return x.referral_state==='pending';}],
+      ['all','전체 참가자',function(){return true;}],['drink','음료 변경/확인 필요',drinkNeedsReview],['review','소개 검토',function(x){return x.referral_state==='pending';}],
       ['free','소개 승인',function(x){return x.referral_state==='approved';}],['unpaid','미입금',function(x){return !x.absence&&uxPay(x)[0]==='unpaid';}],
       ['onsite','현장결제 예정',function(x){return !x.absence&&uxPay(x)[0]==='onsite';}],
       ['paid','입금 완료',function(x){return +x.paid===1;}],['somoim','소모임 확인 필요',function(x){return ['','candidate','not_applied'].includes(somoimState(x));}],
@@ -1702,7 +1719,7 @@
             b.disabled = false;
             if (!d || !d.ok) throw new Error((d && d.error) || 'fail');
             if (cur.length) CLOSED[date] = cur; else delete CLOSED[date];
-            paintSg();
+            paintSg();checkinPaint();if($a('ck-list'))ckPaint();
             try { syncDrinks(); } catch (e) {}
           })
           .catch(function(){ b.disabled = false; alert('바꾸지 못했습니다.'); });
@@ -1977,6 +1994,7 @@
             loadDashboard(true);
             return;
           }
+          if(c[0]==='drink' && before!==inp.value){paintSg();checkinPaint();if($a('ck-list'))ckPaint();return;}
           if(row._syncMeta)row._syncMeta();
           inp.classList.add('saved'); setTimeout(function(){ inp.classList.remove('saved'); }, 900);
         }).catch(function(){
@@ -2228,6 +2246,7 @@
     var done=all.filter(function(r){return +r.attended===1;}).length;
     var confirmed=all.filter(sgConfirmed).length;
     sum.innerHTML='<span>출석 '+done+'/'+all.length+'</span><span>참가확정 '+confirmed+'/'+all.length+'</span>';
+    var reviewN=all.filter(drinkNeedsReview).length;if(reviewN)sum.appendChild(inboxEl('span','','음료 변경/확인 필요 '+reviewN+'명'));
     box.innerHTML='';
     if(!rows.length){box.innerHTML='<p class="seat-empty">표시할 참가자가 없습니다.</p>';return;}
     rows.forEach(function(r){
@@ -2237,6 +2256,7 @@
       var meta=document.createElement('div');meta.className='checkin-meta';
       meta.textContent=(+r.staff===1?'스탭 · ':'')+(seatIsJa(r)?'일본':'한국');
       info.appendChild(n);info.appendChild(meta);
+      if(drinkNeedsReview(r))info.appendChild(drinkReviewBadge(r,'ko'));
       var pay=document.createElement('span');
       pay.className='checkin-pay'+((+r.staff===1||+r.paid===1||r.referral_state==='approved')?' ok':(+r.onsite===1?' onsite':''));
       pay.textContent=friendState(r)||(+r.staff===1?'스탭':(+r.paid===1?'입금':(+r.onsite===1?'현장결제 승인':'미입금')));
@@ -2476,7 +2496,7 @@
       undo:'되돌리기', late:'기한 후 취소', lateS:'당일·환불 마감 뒤에 취소 연락', noshow:'무단 불참', noshowS:'연락 없이 오지 않음',
       clear:'불참 표시 지우기', wd:['일','월','화','수','목','금','토'], emptyDay:'이 날짜에 신청자가 없습니다.', emptyQ:'찾는 이름이 없습니다.',
       ja:'일본', ko:'한국', staff:'스탭', ppl:'명', noname:'이름 없음', nodrink:'음료 없음',
-      payStaff:'스탭', payPaid:'입금', payOnsite:'현장결제 승인', payUnpaid:'미입금', absBtn:'불참', absMark:' 불참 표시',
+      drinkReview:'음료 확인', payStaff:'스탭', payPaid:'입금', payOnsite:'현장결제 승인', payUnpaid:'미입금', absBtn:'불참', absMark:' 불참 표시',
       tOn:' 출석', tOff:' 출석 취소', tClear:' 불참 표시 지움', sheetT:' — 불참 표시',
       eAtt:' 출석을 저장하지 못했습니다. 와이파이를 확인하고 다시 눌러 주세요.', eAbs:' 불참 표시를 저장하지 못했습니다', eList:'명단을 불러오지 못했습니다', other:'日本語' },
     ja: { dlg:'チェックイン', close:'閉じる', date:'開催日', refresh:'更新', loading:'読み込み中…', att:' 出席',
@@ -2485,7 +2505,7 @@
       undo:'元に戻す', late:'期限後キャンセル', lateS:'当日・返金締切後にキャンセルの連絡', noshow:'無断欠席', noshowS:'連絡なしで来なかった',
       clear:'欠席の記録を消す', wd:['日','月','火','水','木','金','土'], emptyDay:'この日の申込者はいません。', emptyQ:'該当する名前がありません。',
       ja:'日本', ko:'韓国', staff:'スタッフ', ppl:'名', noname:'名前なし', nodrink:'ドリンクなし',
-      payStaff:'スタッフ', payPaid:'入金済み', payOnsite:'当日払い承認済み', payUnpaid:'未入金', absBtn:'欠席', absMark:' の欠席を記録',
+      drinkReview:'ドリンク確認', payStaff:'スタッフ', payPaid:'入金済み', payOnsite:'当日払い承認済み', payUnpaid:'未入金', absBtn:'欠席', absMark:' の欠席を記録',
       tOn:' 出席', tOff:' 出席を取り消し', tClear:' 欠席の記録を削除', sheetT:' — 欠席の記録',
       eAtt:' の出席を保存できませんでした。Wi-Fiを確認して、もう一度押してください。', eAbs:' の欠席の記録を保存できませんでした', eList:'名簿を読み込めませんでした', other:'한국어' }
   };
@@ -2551,6 +2571,7 @@
           '<button type="button" data-f="onsite" aria-pressed="false"><span>' + ckT('onsite') + '</span><em></em></button>' +
           '<button type="button" data-f="unpaid" aria-pressed="false">' + ckT('unpaid') + '<em></em></button>' +
           '<button type="button" data-f="abs" aria-pressed="false">' + ckT('abs') + '<em></em></button>' +
+          '<button type="button" data-f="drink" aria-pressed="false"><span>' + ckT('drinkReview') + '</span><em></em></button>' +
         '</div>' +
         '<p class="ck-onsite-note" id="ck-onsite-note" hidden>' + ckT('onsiteHint') + '</p>' +
       '</div>' +
@@ -2610,7 +2631,7 @@
     $a('ck-n').textContent = done;
     $a('ck-all').textContent = '/' + all.length + ckT('att');
     $a('ck-bar').style.width = (all.length ? Math.round(done * 100 / all.length) : 0) + '%';
-    var cnt = { all:all.length, todo:all.length - done - absN, done:done, onsite:onsite, unpaid:unpaid, abs:absN };
+    var cnt = { all:all.length, todo:all.length - done - absN, done:done, onsite:onsite, unpaid:unpaid, abs:absN, drink:all.filter(drinkNeedsReview).length };
     $a('ck-onsite-note').hidden = CK.f !== 'onsite';
     $a('ck-f').querySelectorAll('button').forEach(function(b){ b.querySelector('em').textContent = cnt[b.dataset.f]; });
     var list = all.filter(function(r){
@@ -2619,6 +2640,7 @@
       if (CK.f === 'done' && +r.attended !== 1) return false;
       if (CK.f === 'unpaid' && ckPay(r)[0] !== 'unpaid') return false;
       if (CK.f === 'onsite' && !ckOnsite(r)) return false;
+      if (CK.f === 'drink' && !drinkNeedsReview(r)) return false;
       return ckMatch(r, q);
     });
     box.innerHTML = '';
@@ -2647,6 +2669,7 @@
         if (r.absence) { var ab = document.createElement('b'); ab.className = 'ck-abs'; ab.textContent = ckAbsLabel(r.absence); sm.appendChild(ab); }
         /* 블랙리스트 · 이전 취소·불참 횟수는 참가자 앞에서 보이지 않도록 체크인에는 넣지 않습니다 — 신청 내역에서만 (2026-10-10) */
         nm.appendChild(sm);
+        if(drinkNeedsReview(r))nm.appendChild(drinkReviewBadge(r,CK.lang));
         var p = ckPay(r), bd = document.createElement('span'); bd.className = 'ck-b ' + p[0]; bd.textContent = p[1];
         b.appendChild(c); b.appendChild(nm); b.appendChild(bd);
         b.addEventListener('click', function(){ ckToggle(r); });
@@ -2713,6 +2736,7 @@
       if (!d || !d.ok) throw new Error((d && d.error) || 'fail');
       if (CK.pending) return;
       sgSetRows(d.rows);
+      if (d.closed) CLOSED=d.closed;
       if (d.drinks) adminApplyCatalog(d.drinks);
       ckFillDates(); ckPaint(); try { checkinPaint(); } catch (e) {}
     }).catch(function(e){ if (manual) alert(ckT('eList') + ' (' + e.message + ')'); })
