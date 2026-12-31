@@ -144,10 +144,20 @@ html body .lang.lang-slide button.on,html body .lang.lang-slide button[aria-pres
   var lang='ja', last=null, timer=null, lastError=null;
   var $=function(id){return document.getElementById(id)};
   function setLang(v){lang=v;document.body.dataset.lang=v;$('ko').classList.toggle('on',v==='ko');$('ja').classList.toggle('on',v==='ja');document.documentElement.lang=v;try{localStorage.setItem('irotomo-lang',v)}catch(e){};if(last&&$('result').classList.contains('show'))showResult(last);if(lastError&&$('msg').classList.contains('show'))showError(lastError);}
-  var saved='ja';try{saved=localStorage.getItem('irotomo-lang')||'ja';}catch(e){}setLang(saved==='ko'?'ko':'ja');
+  var params=new URLSearchParams(location.search);
+  var saved='';try{saved=localStorage.getItem('irotomo-lang')||'';}catch(e){}
+  var browserLang=(navigator.language||'').toLowerCase().indexOf('ko')===0?'ko':'ja';
+  var want=params.get('lang')||(location.hash==='#ja'?'ja':(location.hash==='#ko'?'ko':(saved||browserLang)));
+  setLang(want==='ko'?'ko':'ja');
   $('ko').onclick=function(){setLang('ko')};$('ja').onclick=function(){setLang('ja')};
   function text(ko,ja){return lang==='ja'?ja:ko}
-  function post(p){return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(p)}).then(function(r){return r.json()})}
+  function post(p){
+    var ctrl=typeof AbortController==='function'?new AbortController():null;
+    var tm=ctrl?setTimeout(function(){ctrl.abort();},15000):null;
+    return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(p),signal:ctrl?ctrl.signal:undefined})
+      .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
+      .finally(function(){if(tm)clearTimeout(tm);});
+  }
   function message(code){
     var m={
       missing:['이름을 입력해 주세요.','お名前を入力してください。'],

@@ -648,20 +648,28 @@ document.addEventListener('keydown', function(e){
 
 /* ── 통신 ─────────────────────────────────────────────── */
 function api(payload){
+  var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+  var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, 20000) : null;
   return fetch(API, {
     method:'POST',
     headers:{'Content-Type':'text/plain;charset=utf-8'},  /* preflight 회피 */
     body: JSON.stringify(payload),
-    redirect:'follow'
-  }).then(function(r){ return r.json(); });
+    redirect:'follow',
+    signal: ctrl ? ctrl.signal : undefined
+  }).then(function(r){
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  }).finally(function(){ if (timer) clearTimeout(timer); });
 }
 
 /* ── 목록 ─────────────────────────────────────────────── */
 var posts = [], filter = 'all', query = '', loaded = false;
 
 function load(){
-  fetch(API + '?action=list&t=' + Date.now(), {redirect:'follow'})
-    .then(function(r){ return r.json(); })
+  var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+  var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, 20000) : null;
+  fetch(API + '?action=list&t=' + Date.now(), {redirect:'follow', signal: ctrl ? ctrl.signal : undefined})
+    .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
     .then(function(d){
       if (!d.ok) throw new Error(d.error);
       posts = d.posts || []; loaded = true; render();
@@ -671,7 +679,8 @@ function load(){
       $('#grid').innerHTML = '';
       var p = document.createElement('p'); p.className = 'state'; p.textContent = t('failed');
       $('#grid').appendChild(p);
-    });
+    })
+    .finally(function(){ if (timer) clearTimeout(timer); });
 }
 
 function visible(){

@@ -7,8 +7,17 @@
    이 파일만 따로 열거나 <script src> 로 넣으면 동작하지 않습니다. 고친 뒤에는 index.html 과 함께 올립니다.
    ══════════════════════════════════════════════════════════════ */
   function apiPost(payload){
-    return fetch(API, { method:'POST', credentials:'include', headers:{'Content-Type':'text/plain;charset=utf-8'},
-      body: JSON.stringify(payload), redirect:'follow' }).then(function(r){ return r.json(); });
+    var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, 20000) : null;
+    return fetch(API, {
+      method:'POST', credentials:'include',
+      headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body: JSON.stringify(payload), redirect:'follow',
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function(r){
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).finally(function(){ if (timer) clearTimeout(timer); });
   }
 
   var $a = function(id){ return document.getElementById(id); };
@@ -94,8 +103,10 @@
   }
   function checkDeploy(){
     updateRefundCapability(null);
+    var bar = $a('admin-bar');
+    if (bar) bar.querySelectorAll('.ver,.warn').forEach(function(n){ n.remove(); });
     fetch(API + '?action=ping&t=' + Date.now(), { redirect:'follow' })
-      .then(function(r){ return r.json(); })
+      .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(function(d){
         updateRefundCapability(d);
         if (d && d.ok && d.actions && d.actions.indexOf('stats') >= 0) {
@@ -109,12 +120,13 @@
       })
       .catch(function(){
         updateRefundCapability(null);
-        warnBar('⚠ Apps Script 가 옛 버전입니다 — 새 버전으로 다시 배포해야 사진·통계가 동작합니다 (…' + API.slice(-8) + ')');
+        warnBar('⚠ 서버(Cloudflare Worker) 응답을 확인하지 못했습니다 — 배포 상태를 확인해 주세요 (…' + API.slice(-8) + ')');
       });
   }
 
   function warnBar(msg){
     var b = $a('admin-bar');
+    if (b) b.querySelectorAll('.warn').forEach(function(n){ n.remove(); });
     var w = document.createElement('span');
     w.className = 'warn';
     w.textContent = msg;
@@ -439,6 +451,7 @@
     editing = true;
     document.body.classList.add('admin-on');
     document.querySelectorAll('details').forEach(function(d){ d.open = true; });
+    snapshotSaved();
     document.querySelectorAll('[data-c]').forEach(function(el){
       el.setAttribute('contenteditable', 'true');
       el.setAttribute('spellcheck', 'false');
@@ -452,7 +465,6 @@
     inboxFetch('alert',true);
   }
   function stopEdit(){
-    setTimeout(function(){ try { paintLast(); } catch (e) {} }, 60);
     if (dirty() && !confirm('저장하지 않은 수정이 있습니다. 그대로 나가시겠습니까?')) return;
     var exit=$a('adm-exit');
     if(exit.disabled)return;
@@ -512,15 +524,28 @@
     el.focus();
   });
 
+  var SAVED_SNAP = {};
+  function snapshotSaved(){
+    SAVED_SNAP = {};
+    document.querySelectorAll('[data-c]').forEach(function(el){
+      var k = el.getAttribute('data-c'), L = langOf(el);
+      if (!SAVED_SNAP[k]) SAVED_SNAP[k] = {};
+      SAVED_SNAP[k][L] = readEl(el);
+    });
+  }
+  function savedBase(k, L){
+    if (SAVED_SNAP[k] && typeof SAVED_SNAP[k][L] === 'string') return SAVED_SNAP[k][L];
+    return (DEFAULTS[k] && DEFAULTS[k][L]) || '';
+  }
   function mark(el){
     var k = el.getAttribute('data-c'), L = langOf(el);
-    el.classList.toggle('chg', readEl(el) !== DEFAULTS[k][L]);
+    el.classList.toggle('chg', readEl(el) !== savedBase(k, L));
   }
   function dirty(){
     var n = 0;
     document.querySelectorAll('[data-c]').forEach(function(el){
       var k = el.getAttribute('data-c');
-      if (readEl(el) !== DEFAULTS[k][langOf(el)]) n++;
+      if (readEl(el) !== savedBase(k, langOf(el))) n++;
     });
     return n;
   }
@@ -829,7 +854,7 @@
       if (d.drink_caps) DRINK_CAPS=d.drink_caps;
       paintMeetups(d.dates || [], !!d.drink_caps);
     }).catch(function(e){
-      $a('mt-list').innerHTML = '<p class="sg-dg-note">불러오지 못했습니다 (' + e.message + ')</p>';
+      $a('mt-list').innerHTML = '<p class="sg-dg-note">불러오지 못했습니다 (' + esc(e.message) + ')</p>';
     });
   }
 
@@ -1030,35 +1055,6 @@
       : '보내지 못했습니다 (' + ((d && d.error) || '?') + ')';
     }).catch(function(){ $a('dg-state').textContent = '보내지 못했습니다'; });
   });
-
-  function loadSignups(){
-    if (!$a('sg-body')) return;
-    $a('sg-body').innerHTML = '<p class="st-empty">불러오는 중…</p>';
-    apiPost({ action:'signups', token: ADMIN.token }).then(function(d){
-      if (!d || !d.ok) throw new Error((d && d.error) || 'fail');
-      sgSetRows(d.rows);
-      try { afterSeed(); } catch (e) {}
-      if (d.closed) CLOSED = d.closed;   /* 품절 버튼 상태 */
-      if (d.drink_caps) DRINK_CAPS=d.drink_caps;
-      if (d.drinks) adminApplyCatalog(d.drinks);
-      fillDigest(d.digest); paintSg(); seatFillDates();
-    }).catch(function(e){
-      $a('sg-body').innerHTML = '<p class="st-empty">불러오지 못했습니다 (' + e.message + ')</p>';
-    });
-  }
-
-  function sgVisible(){
-    var today = new Date(); today.setHours(0,0,0,0);
-    return SG.rows.filter(function(r){
-      if (SG.filter === 'soon' && r.date) {
-        if (new Date(r.date + 'T00:00:00') < today) return false;
-      }
-      if (!SG.q) return true;
-      return SG_COLS.some(function(c){
-        return String(r[c[0]] || '').toLowerCase().indexOf(SG.q) >= 0;
-      });
-    });
-  }
 
   function opsDateLabel(d){
     if(!/^\d{4}-\d{2}-\d{2}$/.test(String(d||''))) return d||'';
@@ -1303,7 +1299,7 @@
       if (d.drinks) adminApplyCatalog(d.drinks);
       fillDigest(d.digest); sgFillDays(); paintSg(); seatFillDates(); checkinFillDates(); checkinPaint(); loadDashboard(true);
     }).catch(function(e){
-      $a('sg-body').innerHTML = '<p class="st-empty">불러오지 못했습니다 (' + e.message + ')</p>';
+      $a('sg-body').innerHTML = '<p class="st-empty">불러오지 못했습니다 (' + esc(e.message) + ')</p>';
     });
   }
 
@@ -2876,7 +2872,7 @@
     apiPost({ action:'blacklist_list', token: ADMIN.token }).then(function(d){
       if (!d || !d.ok) throw new Error((d && d.error) || 'fail');
       BL.rows = d.rows || []; blPaint();
-    }).catch(function(e){ box.innerHTML = '<p class="seat-empty">불러오지 못했습니다 (' + e.message + ')</p>'; });
+    }).catch(function(e){ box.innerHTML = '<p class="seat-empty">불러오지 못했습니다 (' + esc(e.message) + ')</p>'; });
   }
   function blPaint(){
     var box = $a('bl-list'); if (!box) return;
@@ -4124,6 +4120,7 @@
 
   function csvQuote(v){
     var t = String(v == null ? '' : v);
+    if (/^[=+\-@\t\r]/.test(t)) t = "'" + t;
     return /[",\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
   }
 
@@ -4916,7 +4913,7 @@
       if (!d || !d.ok) throw new Error((d && d.error) || '불러오지 못했습니다');
       STAT = d; renderStats(d);
     }).catch(function(e){
-      $a('stats-body').innerHTML = '<p class="st-empty">' + fail(e) + '</p>';
+      $a('stats-body').innerHTML = '<p class="st-empty">' + esc(fail(e)) + '</p>';
     });
   }
 
@@ -5030,7 +5027,7 @@
     return [
       '아래는 서울에서 매주 일요일에 열리는 한일 언어교류회 "이로토모"의 소개 사이트 방문 통계입니다.',
       '이 모임은 한국인과 일본인이 한 테이블에 앉아 대화하는 자리이고, 사이트는 한국어·일본어 두 언어로 되어 있습니다.',
-      '신청은 한국인은 소모임 앱, 일본인은 사이트 안의 구글 폼으로 받습니다.',
+      '신청은 한국인·일본인 모두 사이트 안의 신청 폼으로 받으며(한국인은 소모임 앱 신청 병행), 백엔드는 Cloudflare Workers + D1으로 운영합니다.',
       '',
       '기간: 최근 ' + d.days + '일',
       '총 방문 ' + d.total + '회 / 순 방문자 ' + d.visitors + '명 / 처음 온 사람 ' + d.newVisitors + '명 / 이틀 이상 재방문 ' + d.returning + '명',
@@ -5054,10 +5051,17 @@
   }
 
   function copyText(t){
-    try { navigator.clipboard.writeText(t); }
-    catch (e) {
-      var a = document.createElement('textarea'); a.value = t; document.body.appendChild(a);
-      a.select(); document.execCommand('copy'); a.remove();
+    function fallback(){
+      var a = document.createElement('textarea'); a.value = t;
+      a.style.position = 'fixed'; a.style.opacity = '0';
+      document.body.appendChild(a); a.select();
+      try { document.execCommand('copy'); } catch (_) {}
+      a.remove();
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(t).catch(fallback);
+    } else {
+      fallback();
     }
   }
 
@@ -5068,7 +5072,7 @@
     apiPost({ action:'ai', token: ADMIN.token, prompt: aiPrompt() }).then(function(d){
       if (d && d.ok) { out.textContent = d.text; return; }
       if (d && d.error === 'nokey') {
-        out.textContent = 'AI 분석을 쓰려면 Apps Script 의 ANTHROPIC_KEY 에 API 키를 넣고 다시 배포해 주세요.\n' +
+        out.textContent = 'AI 분석을 쓰려면 Cloudflare Worker 의 ANTHROPIC_KEY 시크릿에 API 키를 설정해 주세요.\n' +
           '키 없이 쓰시려면 옆의 «데이터 복사» 를 눌러 Claude 나 ChatGPT 에 붙여넣으시면 됩니다.';
         return;
       }
@@ -5091,6 +5095,9 @@
     apiPost(body)
       .then(function(d){
         if (!d.ok) throw new Error(d.error || 'fail');
+        snapshotSaved();
+        document.querySelectorAll('[data-c]').forEach(mark);
+        count();
         btn.textContent = '저장됨';
         setTimeout(function(){ btn.textContent = '저장'; }, 1800);
       })

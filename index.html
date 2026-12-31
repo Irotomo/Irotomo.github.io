@@ -4575,6 +4575,7 @@ body.admin-on dialog.iro-chat-window .iro-chat-close:focus-visible{outline-color
                 <p class="ja">同意はいつでも撤回でき、削除をご希望の場合は info@irotomo.com までご連絡ください。撤回されても、ご参加に影響はありません。</p>
               </details>
             </div>
+            <input type="text" id="f-hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
             <button class="btn btn-primary btn-lg" id="submit" type="submit"><span class="ko">신청하기</span><span class="ja">申し込む</span></button>
           </div>
         </form>
@@ -5793,11 +5794,15 @@ window.IROLANG = (function(){
       var btn = document.getElementById('submit');
       if (btn) { btn.disabled = true; btn.dataset.t = btn.innerHTML; btn.textContent = '…'; }
       var receipt = {date:val('f-date'), drink:val('f-drink'), email:val('f-mail')};
+      var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+      var reqTimer = ctrl ? setTimeout(function(){ ctrl.abort(); }, 20000) : null;
       fetch(API, {
         method:'POST',
         headers:{'Content-Type':'text/plain;charset=utf-8'},
+        signal: ctrl ? ctrl.signal : undefined,
         body: JSON.stringify({
           action:'signup',
+          hp: val('f-hp'),
           referral_role:friendRole.disabled||!friendRole.value?undefined:friendRole.value,
           referral_partner:friendName.disabled?undefined:friendName.value.trim(),
           name: val('f-name'), nat: val('f-nat'),  email: val('f-mail'),
@@ -5805,7 +5810,7 @@ window.IROLANG = (function(){
           drink: val('f-drink'), memo: composedMemo
         })
       })
-      .then(function(r){ return r.json(); })
+      .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(function(d){
         if (!d || !d.ok) throw new Error((d && d.error) || 'fail');
         /* Do not include names, email, referrer, visitor IDs or dates.
@@ -5876,6 +5881,7 @@ window.IROLANG = (function(){
               + (code ? ' (' + code + ')' : ''));
       })
       .then(function(){
+        if (reqTimer) clearTimeout(reqTimer);
         if (btn) { btn.disabled = false; if (btn.dataset.t) btn.innerHTML = btn.dataset.t; }
       });
     });
@@ -5913,7 +5919,7 @@ window.IROLANG = (function(){
     ADMIN_JS.wait.push(then);
     if (ADMIN_JS.state === 1) return;
     ADMIN_JS.state = 1;
-    fetch('admin-tools.js?v=drink-caps-v1', { cache: 'no-cache' })
+    fetch('admin-tools.js?v=20261231f', { cache: 'no-cache' })
       .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
       .then(function(src){
         adminEval(src);

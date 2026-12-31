@@ -186,10 +186,11 @@ body[data-lang="ja"] .ja.block{display:block}body[data-lang="ko"] .ko.block{disp
     try { localStorage.setItem('irotomo-lang', v); } catch (e) {}
   }
   var params = new URLSearchParams(location.search);
-  var saved = 'ja';
-  try { saved = localStorage.getItem('irotomo-lang') || 'ja'; } catch (e) {}
-  /* 메일 링크는 ?lang=ja|ko 를 붙여 옵니다. 그 밖에는 사이트에서 고른 언어를 따릅니다 */
-  var want = params.get('lang') || (location.hash === '#ja' ? 'ja' : (location.hash === '#ko' ? 'ko' : saved));
+  var saved = '';
+  try { saved = localStorage.getItem('irotomo-lang') || ''; } catch (e) {}
+  var browserLang = (navigator.language || '').toLowerCase().indexOf('ko') === 0 ? 'ko' : 'ja';
+  /* 메일 링크는 ?lang=ja|ko 를 붙여 옵니다. 그 밖에는 사이트에서 고른 언어 → 브라우저 언어를 따릅니다 */
+  var want = params.get('lang') || (location.hash === '#ja' ? 'ja' : (location.hash === '#ko' ? 'ko' : (saved || browserLang)));
   setLang(want === 'ko' ? 'ko' : 'ja');
   $('ko').onclick = function(){ setLang('ko'); };
   $('ja').onclick = function(){ setLang('ja'); };
