@@ -7408,5 +7408,97 @@ document.getElementById('mobile-top').addEventListener('click',function(){
  };
 })();
 </script>
+<script>
+/* Irotomo public weather decoration. Seoul/Gimpo observed weather (NOAA AWC METAR).
+   No location permission, no account/DB data, no interaction capture. */
+(function(){
+  'use strict';
+  const API='https://api.irotomo.com/weather/seoul';
+  const OBS_MAX_AGE=90*60*1000, REFRESH=10*60*1000;
+  const seed={ok:true,mode:'snow',intensity:'normal',observed_at:'2026-12-31T05:00:00.000Z',source:'NOAA AWC METAR',station:'RKSS'};
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+  const small=matchMedia('(max-width: 767px)');
+  let canvas,ctx,w=0,h=0,dpr=1,particles=[],raf=0,last=0,weather=null,request=null,mode='none',intensity='normal';
+  const isAdmin=()=>document.body.classList.contains('admin-on')||/^#irotomo-(admin|checkin)(?:$|[/?])/i.test(location.hash);
+  const valid=data=>data&&data.ok===true&&data.station==='RKSS'&&['none','rain','snow','mixed'].includes(data.mode)&&Number.isFinite(Date.parse(data.observed_at))&&Date.now()-Date.parse(data.observed_at)<=OBS_MAX_AGE&&Date.parse(data.observed_at)<=Date.now()+5*60*1000;
+  function remove(){
+    if(raf)cancelAnimationFrame(raf); raf=0; last=0; particles=[];
+    if(canvas)canvas.remove(); canvas=null;ctx=null;
+  }
+  function newParticle(initial){
+    const snow=mode==='snow'||(mode==='mixed'&&Math.random()<.55);
+    const size=snow?1.2+Math.random()*4.5:0.7+Math.random()*.75;
+    return {snow,x:Math.random()*w,y:initial?Math.random()*h:-20-Math.random()*60,
+      r:size,v:snow?28+Math.random()*67:260+Math.random()*260,
+      drift:snow?8+Math.random()*22:55+Math.random()*50,
+      phase:Math.random()*Math.PI*2,opacity:snow?.35+Math.random()*.48:.18+Math.random()*.28,
+      len:snow?0:10+Math.random()*19};
+  }
+  function resize(){
+    if(!canvas)return;
+    w=window.innerWidth; h=window.innerHeight; dpr=Math.min(window.devicePixelRatio||1,1.75);
+    canvas.width=Math.max(1,Math.round(w*dpr)); canvas.height=Math.max(1,Math.round(h*dpr));
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    const base=small.matches?72:145;
+    const count=Math.max(20,Math.round(base*(intensity==='heavy'?1.25:intensity==='light'?.63:1)*(mode==='rain'?1.15:1)));
+    particles=Array.from({length:count},()=>newParticle(true));
+  }
+  function frame(t){
+    raf=0;
+    if(document.hidden||reduce.matches||isAdmin()||!valid(weather)||mode==='none'){remove();return;}
+    // cap rendering to ~35fps and bound time steps after tab switches
+    if(last&&t-last<27){raf=requestAnimationFrame(frame);return;}
+    const dt=last?Math.min((t-last)/1000,.06):.03;last=t;
+    ctx.clearRect(0,0,w,h);
+    for(let i=0;i<particles.length;i++){
+      let p=particles[i];p.y+=p.v*dt;p.x+=(p.snow?Math.sin(t/1050+p.phase)*p.drift:p.drift)*dt;
+      if(p.y>h+35||p.x>w+40||p.x<-40){p=particles[i]=newParticle(false);}
+      if(p.snow){
+        ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+        ctx.fillStyle='rgba(255,255,255,'+p.opacity+')';ctx.fill();
+        ctx.lineWidth=.65;ctx.strokeStyle='rgba(98,122,151,'+(p.opacity*.32)+')';ctx.stroke();
+      }else{
+        ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-3.5,p.y-p.len);
+        ctx.strokeStyle='rgba(82,139,194,'+p.opacity+')';ctx.lineWidth=p.r;ctx.stroke();
+      }
+    }
+    raf=requestAnimationFrame(frame);
+  }
+  function apply(){
+    const next=valid(weather)?weather.mode:'none', level=valid(weather)?weather.intensity:'normal';
+    if(reduce.matches||document.hidden||isAdmin()||next==='none'){remove();mode=next;return;}
+    if(canvas&&mode===next&&intensity===level){if(!raf)raf=requestAnimationFrame(frame);return;}
+    remove();mode=next;intensity=level;
+    canvas=document.createElement('canvas');canvas.id='iro-weather-effect';canvas.setAttribute('aria-hidden','true');
+    canvas.dataset.weather=mode;canvas.dataset.source='NOAA AWC METAR RKSS';canvas.dataset.observedAt=weather.observed_at;
+    Object.assign(canvas.style,{position:'fixed',inset:'0',width:'100%',height:'100%',pointerEvents:'none',zIndex:'48',display:'block',contain:'strict'});
+    ctx=canvas.getContext('2d');if(!ctx){canvas=null;return;}
+    document.body.appendChild(canvas);resize();raf=requestAnimationFrame(frame);
+  }
+  async function refresh(){
+    if(request||document.hidden||isAdmin()||reduce.matches)return;
+    request=new AbortController();const signal=request.signal;const timer=setTimeout(()=>request.abort(),9000);
+    try{
+      const r=await fetch(API,{credentials:'omit',referrerPolicy:'no-referrer',signal,cache:'default'});
+      if(!r.ok)throw Error('weather');
+      const data=await r.json();
+      if(valid(data)){weather=data;try{localStorage.setItem('iro-weather-v1',JSON.stringify(data));}catch(_){}}
+    }catch(_){}
+    finally{clearTimeout(timer);request=null;apply();}
+  }
+  function resume(){
+    if(!document.hidden&&!isAdmin()&&!reduce.matches){apply();refresh();}else remove();
+  }
+  try{const cached=JSON.parse(localStorage.getItem('iro-weather-v1')||'null');if(valid(cached))weather=cached;}catch(_){}
+  if(!weather&&valid(seed))weather=seed;
+  apply();refresh();
+  addEventListener('resize',resize,{passive:true});
+  addEventListener('hashchange',resume);
+  document.addEventListener('visibilitychange',resume);
+  if(reduce.addEventListener)reduce.addEventListener('change',resume);else if(reduce.addListener)reduce.addListener(resume);
+  new MutationObserver(()=>{if(isAdmin())remove();else if(!canvas)apply();}).observe(document.body,{attributes:true,attributeFilter:['class']});
+  setInterval(()=>{apply();refresh();},REFRESH);
+})();
+</script>
 </body>
 </html>
