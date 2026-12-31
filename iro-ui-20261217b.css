@@ -130,7 +130,7 @@ body:not(.admin-on) #top #hero-visual.has-hero::before,body:not(.admin-on) #top 
   body:not(.admin-on) #top #next-meeting .next-actions #next-meeting-apply[hidden]+.hero-photo-link{grid-column:1/-1}
 }
 
-/* 2026-12-31 polish: emblem contrast on navy hero, Facts line breaks, and mobile floating bot clearance. */
+/* 2026-12-31 polish: emblem contrast on navy hero, Facts line breaks, and full desktop/mobile card consistency. */
 body:not(.admin-on) #top .hero-logo:not(.has-hero){
   background-color:var(--ui-cream);
   border:1px solid #bc9b62;
@@ -140,7 +140,165 @@ body:not(.admin-on) #top .hero-logo:not(.has-hero){
   box-shadow:0 18px 42px -24px rgba(0,0,0,.55);
 }
 body:not(.admin-on) #top .hero-bottom .facts dd{white-space:pre-line}
+
+/* About cards: proper inner padding, rounded corners, and subtle colored top accent */
+body:not(.admin-on) #top #about .cards{gap:20px!important}
+body:not(.admin-on) #top #about .card{
+  padding:26px 26px 28px!important;
+  background:var(--ui-card)!important;
+  border:1px solid var(--ui-border)!important;
+  border-top-width:3px!important;
+  border-radius:16px!important;
+  box-shadow:0 10px 26px -22px rgba(25,37,59,.22)!important;
+  transition:transform .2s ease,box-shadow .2s ease;
+}
+body:not(.admin-on) #top #about .card:nth-child(1){border-top-color:var(--iro-1,#F28B82)!important}
+body:not(.admin-on) #top #about .card:nth-child(2){border-top-color:var(--iro-3,#7FCBA0)!important}
+body:not(.admin-on) #top #about .card:nth-child(3){border-top-color:var(--iro-4,#6FB3E0)!important}
+body:not(.admin-on) #top #about .card::before{margin-bottom:10px;font-weight:700;font-size:12.5px}
+body:not(.admin-on) #top #about .card h3{margin-bottom:10px;color:var(--ui-navy);line-height:1.45}
+body:not(.admin-on) #top #about .card p{color:var(--ui-muted);line-height:1.78}
+
+/* FAQ: unified rounded accordion card with generous padding */
+body:not(.admin-on) #top #faq .faq{
+  background:var(--ui-card)!important;
+  border:1px solid var(--ui-border)!important;
+  border-radius:16px!important;
+  overflow:hidden;
+  box-shadow:0 10px 26px -22px rgba(25,37,59,.18)!important;
+}
+body:not(.admin-on) #top #faq details{
+  background:transparent!important;
+  border:0!important;
+  border-bottom:1px solid #efe7d7!important;
+  border-radius:0!important;
+  margin:0!important;
+}
+body:not(.admin-on) #top #faq details:last-child{border-bottom:0!important}
+body:not(.admin-on) #top #faq summary{
+  padding:21px 24px!important;
+  color:var(--ui-navy);
+  font-weight:600!important;
+  transition:background .16s ease;
+}
+body:not(.admin-on) #top #faq summary:hover{background:#f8f3e7}
+body:not(.admin-on) #top #faq details[open]>summary{background:#faf5ea}
+body:not(.admin-on) #top #faq .answer{
+  padding:2px 24px 22px!important;
+  color:var(--ui-muted);
+  line-height:1.85;
+}
+
+/* Fee band & cards harmonized to warm cream/border palette */
+body:not(.admin-on) #top #fee{
+  background:#f3ecdc!important;
+  box-shadow:0 0 0 100vmax #f3ecdc!important;
+}
+body:not(.admin-on) #top #fee .fee{
+  border-radius:16px!important;
+  border:1px solid var(--ui-border)!important;
+  background:var(--ui-card)!important;
+  overflow:hidden;
+}
+body:not(.admin-on) #top #fee .fee-guidance{
+  margin-top:16px;
+  border-radius:14px!important;
+  background:var(--ui-card)!important;
+  border:1px solid var(--ui-border)!important;
+}
+body:not(.admin-on) #top #fee .fee-guidance #fee-details[open]>summary{
+  border-bottom-color:var(--ui-border);
+}
+
+/* Place map card, Rules cards, and lower utility cards */
+body:not(.admin-on) #top #place .map{
+  border-radius:16px!important;
+  border:1px solid var(--ui-border)!important;
+  background:var(--ui-card)!important;
+  overflow:hidden;
+}
+body:not(.admin-on) #top #place .map-side{background:transparent!important;border-radius:0!important}
+body:not(.admin-on) #top .rules.rules-open li{
+  background:var(--ui-card);
+  border-color:var(--ui-border);
+  border-radius:14px;
+}
+body:not(.admin-on) #top :is(.board-band,.kana-strip,.sponsor){
+  background:var(--ui-card)!important;
+  border:1px solid var(--ui-border)!important;
+  border-radius:16px!important;
+  box-shadow:0 10px 26px -22px rgba(25,37,59,.18)!important;
+}
+body:not(.admin-on) #top :is(.board-band,.kana-strip,.sponsor) .btn{
+  border-radius:10px!important;
+}
+body:not(.admin-on) #top .end-cta{background:var(--ui-navy)!important}
+body:not(.admin-on) #top .end-cta .end-cta-btn{
+  background:var(--ui-gold)!important;
+  color:var(--ui-navy)!important;
+  border-radius:12px!important;
+  font-weight:700!important;
+}
+body:not(.admin-on) #top .end-cta .end-cta-btn:hover{background:#e7c270!important}
+
+/* Mobile design polish (spacing, cards, pills, and timeline steps) */
 @media(max-width:960px){
+  body:not(.admin-on) #top > section:not(#gallery):not(#apply):not(.end-cta){
+    padding-top:48px!important;
+    padding-bottom:48px!important;
+  }
+  body:not(.admin-on) #top .sec-head{margin-bottom:22px!important}
+  body:not(.admin-on) #top .sec-head h2{font-size:26px!important;line-height:1.3!important}
   body:not(.admin-on) #top .hero-proof{padding-left:0}
-  body:not(.admin-on) #top #apply{padding-bottom:84px}
+
+  body:not(.admin-on) #top #about .cards{gap:12px!important;margin-top:26px!important}
+  body:not(.admin-on) #top #about .card{
+    padding:20px 20px 22px!important;
+    border-radius:14px!important;
+  }
+  body:not(.admin-on) #top #about .card:last-child{padding-bottom:22px!important}
+  body:not(.admin-on) #top #about .card h3{font-size:18px!important;margin-bottom:8px}
+  body:not(.admin-on) #top #about .card p{font-size:14.5px!important;line-height:1.72}
+
+  body:not(.admin-on) #top #flow .flow.has-bar{display:grid!important;gap:9px!important}
+  body:not(.admin-on) #top #flow .flow.has-bar .step{
+    padding:13px 16px!important;
+    background:var(--ui-card);
+    border:1px solid var(--ui-border)!important;
+    border-radius:12px;
+    display:grid;
+    grid-template-columns:64px minmax(0,1fr);
+    align-items:baseline;
+    column-gap:12px;
+  }
+  body:not(.admin-on) #top #flow .flow.has-bar .step:last-child{padding-bottom:13px!important}
+  body:not(.admin-on) #top #flow .flow.has-bar .step .t{font-size:15px!important;margin:0!important}
+  body:not(.admin-on) #top #flow .flow.has-bar .step .d{font-size:14px!important;line-height:1.55;margin:0!important}
+
+  body:not(.admin-on) #top #place .map-side{padding:20px 18px 22px!important}
+  body:not(.admin-on) #top #place .map-side .mlinks a{
+    border-radius:10px!important;
+    border-color:var(--ui-border);
+    background:#faf5ea;
+    color:var(--ui-navy);
+    font-weight:600;
+  }
+
+  body:not(.admin-on) #top .rules.rules-open{
+    background:var(--ui-card)!important;
+    border:1px solid var(--ui-border)!important;
+    border-radius:14px!important;
+    padding:4px 18px!important;
+  }
+
+  body:not(.admin-on) #top #faq .faq{border-radius:14px!important}
+  body:not(.admin-on) #top #faq summary{padding:17px 18px!important;font-size:15.5px!important;gap:12px}
+  body:not(.admin-on) #top #faq .answer{padding:2px 18px 18px!important;font-size:14.5px!important;line-height:1.78}
+
+  body:not(.admin-on) #top #apply{padding-top:52px!important;padding-bottom:84px!important}
+  body:not(.admin-on) #top #apply-form{border-radius:16px!important}
+  body:not(.admin-on) #top :is(.board-band,.kana-strip,.sponsor){border-radius:14px!important;padding:22px 20px!important}
+}
+@media(max-width:420px){
+  body:not(.admin-on) #top .hero-copy .pill{font-size:11.5px!important;padding:6px 11px!important}
 }

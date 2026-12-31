@@ -283,16 +283,25 @@
   /* ── Bottom Accumulation State ─────────────────────────────────────── */
   function initAccumulation(){
     const mul = intensityMul();
-    snowMaxH = Math.round((small.matches ? 26 : 30) * (mode === 'mixed' ? 0.58 : 1) * Math.min(1.25, mul));
-    waterMaxH = Math.round((small.matches ? 22 : 20) * Math.min(1.25, mul));
-    snowCols = Math.max(28, Math.min(96, Math.round(w / 18)));
+    snowMaxH = Math.round((small.matches ? 16 : 18) * (mode === 'mixed' ? 0.65 : 1) * Math.min(1.25, mul));
+    waterMaxH = Math.round((small.matches ? 20 : 18) * Math.min(1.25, mul));
+    // Higher horizontal resolution for fine, natural bumpy snow ridge (Antigravity style)
+    snowCols = Math.max(72, Math.min(200, Math.round(w / 7)));
     snowBins = new Float32Array(snowCols);
     snowTarget = new Float32Array(snowCols);
-    // Start with a charming visible drift (~40% of cap) that builds gently as snow falls
+    // Taper left & right ends smoothly down to 0 + fine multi-frequency organic micro-bumps
     for (let i = 0; i < snowCols; i++) {
       const u = i / Math.max(1, snowCols - 1);
-      const wave = 0.65 + 0.22 * Math.sin(u * Math.PI * 3.1 + 0.4) + 0.13 * Math.cos(u * Math.PI * 6.7);
-      snowBins[i] = Math.min(snowMaxH * 0.52, (small.matches ? 11.5 : 13.0) * wave);
+      const edgeTaper = Math.min(1, u / 0.045) * Math.min(1, (1 - u) / 0.045);
+      const taper = edgeTaper * edgeTaper * (3 - 2 * edgeTaper); // smoothstep ends
+      const bumps =
+        0.74 +
+        0.13 * Math.sin(u * Math.PI * 11.3 + 0.5) +
+        0.09 * Math.cos(u * Math.PI * 23.7 + 1.2) +
+        0.07 * Math.sin(u * Math.PI * 41.1 + 2.4) +
+        (Math.random() - 0.5) * 0.08;
+      const base = (small.matches ? 9.5 : 10.5) * bumps * taper;
+      snowBins[i] = Math.max(0, Math.min(snowMaxH * 0.65, base));
       snowTarget[i] = snowBins[i];
     }
     waterLevel = (mode === 'rain' || mode === 'mixed') ? Math.min(waterMaxH, small.matches ? 12.0 : 11.0) : 0;
@@ -300,23 +309,30 @@
 
   function depositSnow(x, amount){
     if (!snowTarget || !snowCols) return;
-    const idx = Math.max(0, Math.min(snowCols - 1, Math.floor((x / Math.max(1, w)) * snowCols)));
-    const cap = snowMaxH * (0.8 + 0.25 * Math.sin(idx * 0.37));
-    snowTarget[idx] = Math.min(cap, snowTarget[idx] + amount);
-    if (idx > 0) snowTarget[idx - 1] = Math.min(cap, snowTarget[idx - 1] + amount * 0.55);
-    if (idx < snowCols - 1) snowTarget[idx + 1] = Math.min(cap, snowTarget[idx + 1] + amount * 0.55);
+    const idx = Math.max(1, Math.min(snowCols - 2, Math.floor((x / Math.max(1, w)) * snowCols)));
+    const u = idx / Math.max(1, snowCols - 1);
+    const edgeTaper = Math.min(1, u / 0.045) * Math.min(1, (1 - u) / 0.045);
+    const taper = edgeTaper * edgeTaper * (3 - 2 * edgeTaper);
+    const cap = snowMaxH * taper * (0.86 + 0.14 * Math.sin(idx * 0.65));
+    const add = amount * 0.65 * taper;
+    snowTarget[idx] = Math.min(cap, snowTarget[idx] + add);
+    if (idx > 1) snowTarget[idx - 1] = Math.min(cap, snowTarget[idx - 1] + add * 0.45);
+    if (idx < snowCols - 2) snowTarget[idx + 1] = Math.min(cap, snowTarget[idx + 1] + add * 0.45);
   }
 
   function stepAccumulation(dt){
     if (mode === 'snow' || mode === 'mixed') {
-      const ease = Math.min(1, dt * 1.8);
-      for (let i = 0; i < snowCols; i++) {
-        const left = i > 0 ? snowTarget[i - 1] : snowTarget[i];
-        const right = i < snowCols - 1 ? snowTarget[i + 1] : snowTarget[i];
-        const avg = (left + snowTarget[i] * 2 + right) * 0.25;
-        snowTarget[i] += (avg - snowTarget[i]) * Math.min(1, dt * 0.55);
+      const ease = Math.min(1, dt * 1.9);
+      for (let i = 1; i < snowCols - 1; i++) {
+        const left = snowTarget[i - 1];
+        const right = snowTarget[i + 1];
+        // Light local diffusion preserves fine bumpy snow texture without flattening it
+        const avg = (left + snowTarget[i] * 4 + right) / 6;
+        snowTarget[i] += (avg - snowTarget[i]) * Math.min(1, dt * 0.28);
         snowBins[i] += (snowTarget[i] - snowBins[i]) * ease;
       }
+      snowBins[0] = 0;
+      snowBins[snowCols - 1] = 0;
     }
     if (mode === 'rain' || mode === 'mixed') {
       waterLevel = Math.min(waterMaxH, waterLevel + dt * 0.55 * intensityMul());
@@ -327,55 +343,57 @@
     return 0;
   }
 
-  /* ── Render: Bottom Snowbank ───────────────────────────────────────── */
-  function drawSnowbank(t){
+  /* ── Render: Bottom Snowbank (Antigravity-style tapered granular drift) ── */
+  function drawSnowbank(){
     if (!snowBins || !snowCols) return;
     const baseY = h - bottomOffset();
-    const step = w / (snowCols - 1);
+    const padX = small.matches ? 4 : 10;
+    const spanW = Math.max(1, w - padX * 2);
+    const step = spanW / (snowCols - 1);
 
     ctx.save();
     ctx.beginPath();
-    ctx.moveTo(0, baseY + 2);
-    ctx.lineTo(0, baseY - snowBins[0]);
+    ctx.moveTo(padX, baseY + 1);
     for (let i = 0; i < snowCols - 1; i++) {
-      const x0 = i * step, y0 = baseY - snowBins[i];
-      const x1 = (i + 1) * step, y1 = baseY - snowBins[i + 1];
+      const x0 = padX + i * step, y0 = baseY - snowBins[i];
+      const x1 = padX + (i + 1) * step, y1 = baseY - snowBins[i + 1];
       const mx = (x0 + x1) * 0.5, my = (y0 + y1) * 0.5;
+      if (i === 0) ctx.lineTo(x0, y0);
       ctx.quadraticCurveTo(x0, y0, mx, my);
     }
-    ctx.lineTo(w, baseY - snowBins[snowCols - 1]);
-    ctx.lineTo(w, baseY + 2);
+    ctx.lineTo(padX + spanW, baseY + 1);
     ctx.closePath();
 
-    ctx.shadowColor = 'rgba(72, 102, 140, 0.24)';
-    ctx.shadowBlur = 8;
-    ctx.shadowOffsetY = -2;
+    // Crisp icy-white snow fill with soft cool-blue underside (reads cleanly on cream & dark)
+    ctx.shadowColor = 'rgba(72, 102, 140, 0.22)';
+    ctx.shadowBlur = 5;
+    ctx.shadowOffsetY = -1;
 
-    const grad = ctx.createLinearGradient(0, baseY - snowMaxH - 4, 0, baseY);
-    grad.addColorStop(0, 'rgba(255,255,255,0.92)');
-    grad.addColorStop(0.6, 'rgba(244,248,254,0.96)');
-    grad.addColorStop(1, 'rgba(230,239,250,0.98)');
+    const grad = ctx.createLinearGradient(0, baseY - snowMaxH - 2, 0, baseY);
+    grad.addColorStop(0, 'rgba(248,252,255,0.98)');
+    grad.addColorStop(0.55, 'rgba(225,236,249,0.97)');
+    grad.addColorStop(1, 'rgba(202,218,238,0.98)');
     ctx.fillStyle = grad;
     ctx.fill();
 
+    // Subtle crisp icy ridge outline
     ctx.shadowColor = 'transparent';
-    ctx.lineWidth = 1;
-    ctx.strokeStyle = 'rgba(130, 158, 192, 0.26)';
+    ctx.lineWidth = 0.9;
+    ctx.strokeStyle = 'rgba(138, 166, 200, 0.42)';
     ctx.stroke();
 
-    const glintCount = small.matches ? 6 : 12;
-    for (let i = 0; i < glintCount; i++) {
-      const ci = Math.floor(((i + 0.5) / glintCount) * (snowCols - 1));
-      const bh = snowBins[ci];
-      if (bh < 6) continue;
-      const pulse = 0.25 + 0.75 * Math.max(0, Math.sin(t / 700 + i * 2.1));
-      const gx = ci * step;
-      const gy = baseY - bh * 0.52;
-      ctx.fillStyle = 'rgba(255,255,255,' + (0.65 * pulse).toFixed(2) + ')';
-      ctx.beginPath();
-      ctx.arc(gx, gy, 1.35, 0, Math.PI * 2);
-      ctx.fill();
+    // Thin bright snow crust highlight right along top ridge
+    ctx.beginPath();
+    for (let i = 1; i < snowCols - 2; i++) {
+      const x0 = padX + i * step, y0 = baseY - snowBins[i] + 0.9;
+      const x1 = padX + (i + 1) * step, y1 = baseY - snowBins[i + 1] + 0.9;
+      if (i === 1) ctx.moveTo(x0, y0);
+      ctx.quadraticCurveTo(x0, y0, (x0 + x1) * 0.5, (y0 + y1) * 0.5);
     }
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+
     ctx.restore();
   }
 
