@@ -1406,20 +1406,33 @@
   (function(){var sheet=document.createElement('style');sheet.id='iro-admin-ux-style';sheet.textContent="#adm-signups{--ux-ink:#172333;--ux-sub:#4c5b6e;--ux-border:#dce3ec;--ux-bg:#f4f7fb;--ux-blue:#164eb8}\nbody.admin-on #adm-signups .sign-card{background:var(--ux-bg);color:var(--ux-ink)}\nbody.admin-on #adm-signups .stats-head{background:white;border-bottom:1px solid var(--ux-border)}\nbody.admin-on #adm-signups #sg-tabs{gap:4px}\nbody.admin-on #adm-signups #sg-tabs button{border-radius:10px;color:var(--ux-sub);min-height:44px;border:0}\nbody.admin-on #adm-signups #sg-tabs button[aria-pressed=true]{color:#143e87;background:#e8efff;border:0}\n#adm-signups :is(button,select,input,a,summary):focus-visible,#ck :is(button,select,input):focus-visible{outline:3px solid #2b69ce;outline-offset:2px}\n#adm-signups .sg-day{border:1px solid var(--ux-border);border-radius:20px;background:white;padding:clamp(10px,2vw,22px);margin:14px 0}\n#adm-signups .sg-day-h{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:0 0 12px;margin:0;border:0;background:none}\n#adm-signups .sg-day-h>b{font-size:20px;letter-spacing:-.04em;color:var(--ux-ink)}\n#adm-signups .sg-day-h>.ux-day-note{color:var(--ux-sub);font-weight:500;margin-right:auto}\n#adm-signups .ux-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 12px}\n#adm-signups .ux-metric{padding:12px 14px;border:1px solid var(--ux-border);border-radius:12px;display:grid;gap:4px;min-width:0}\n#adm-signups .ux-metric:first-child{background:#ecf2ff;border-color:#d6e3ff}\n#adm-signups .ux-metric small,#adm-signups .ux-meta,#adm-signups .ux-note,#adm-signups .ux-sectionhead small,#adm-signups .ux-pair-who small{font-size:12px;line-height:1.5;color:var(--ux-sub)}\n#adm-signups .ux-metric strong{font-size:21px;line-height:1.18;color:var(--ux-ink)}\n#adm-signups .ux-sectionhead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}\n#adm-signups .ux-sectionhead h4{font-size:16px;letter-spacing:-.025em;margin:0;color:var(--ux-ink)}\n#adm-signups .ux-pairs{padding:14px 16px;background:#f2f5fc;border:1px solid #dde5f0;border-radius:14px;margin:14px 0}\n#adm-signups .ux-pair{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:9px 0}\n#adm-signups .ux-pair+.ux-pair{border-top:1px solid var(--ux-border)}\n#adm-signups .ux-pair-names,#adm-signups .ux-chips,#adm-signups .ux-actions,#adm-signups .ux-history{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0}\n#adm-signups .ux-pair-names{gap:14px;flex:1 1 270px}\n#adm-signups .ux-pair-who,#adm-signups .ux-identity{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}\n#adm-signups .ux-pair-who strong{font-size:15px;color:var(--ux-ink)}\n#adm-signups .ux-arrow{color:#526688;font-size:17px}\n#adm-signups .ux-quick{padding:3px 16px;display:flex;flex-wrap:wrap;gap:6px}#adm-signups .ux-quick:empty{display:none}#adm-signups .ux-quick :is(button,label){min-height:44px;font-size:13px;cursor:pointer}#adm-signups .ux-list{margin:18px 0;padding:0}#adm-signups .ux-fold,#adm-signups .ux-manage,#adm-signups .ux-edit,#adm-signups .ux-danger{margin-block:0;border-radius:0;box-shadow:none}#adm-signups .ux-fold{margin-block:8px;border-radius:10px}#adm-signups .sg-day>.sg-day-h{position:static;background:white}#adm-signups .ux-record summary{padding-block:6px;box-sizing:border-box}#adm-signups .ux-record{line-height:1.45}\n#adm-signups .ux-results{display:grid;gap:8px}\n#adm-signups .ux-record{display:block;background:#fff;border:1px solid var(--ux-border);border-radius:13px;margin:0;padding:0;min-width:0}\n#adm-signups .ux-person{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px 5px}\n#adm-signups .ux-name{font-size:16px;font-weight:750;color:var(--ux-ink);letter-spacing:-.02em}\n#adm-signups .ux-chip{display:inline-flex;align-items:center;line-height:1.4;font-weight:700;font-size:12px;padding:4px 9px;border-radius:7px;background:#edf0f4;color:#465569;overflow-wrap:anywhere}\n#adm-signups .ux-free{background:#efeafd;color:#563897}\n#adm-signups .ux-paid,#adm-signups .ux-pass{background:#e3f4ea;color:#19623f}\n#adm-signups .ux-onsite{background:#e8efff;color:#1e498c}\n#adm-signups .ux-review,#adm-signups .ux-unpaid{background:#fff1d9;color:#80510a}\n#adm-signups .ux-warn{background:#fff0ed;color:#963c35}\n#adm-signups .ux-picker{min-height:44px;max-width:100%;background:white;color:var(--ux-ink);border:1px solid var(--ux-border);border-radius:9px;padding:0 10px;font:inherit;font-size:13px}\n#adm-signups .ux-manage{padding:0 16px 3px}\n#adm-signups :is(.ux-fold,.ux-manage,.ux-edit,.ux-danger)>summary{cursor:pointer;min-height:44px;align-content:center;font-size:13px;font-weight:650;color:var(--ux-blue);overflow-wrap:anywhere}\n#adm-signups .ux-fold{background:var(--ux-bg);border-radius:10px;margin:8px 0;padding:0 12px}\n#adm-signups .ux-fold>summary{color:var(--ux-sub)}\n#adm-signups .ux-manage[open]>summary{margin-bottom:5px;border-bottom:1px solid var(--ux-border)}\n#adm-signups .ux-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:5px 0 12px}\n#adm-signups .ux-fields .sg-f{display:flex;min-width:0;grid-column:auto}\n#adm-signups .ux-fields .sg-f :is(select,input,textarea){max-width:100%;width:100%;min-height:44px}\n#adm-signups .ux-actions{padding:4px 0;gap:8px}\n#adm-signups .ux-actions :is(button,label),#adm-signups .ux-approve{min-height:44px;max-width:100%;width:auto;margin:0;font-size:13px}\n#adm-signups .ux-actions [hidden]{display:none!important}\n#adm-signups .ux-approve{padding:8px 12px;border-radius:9px;border:0;color:white;background:#2154af;font-weight:700;cursor:pointer}\n#adm-signups .ux-history{margin:8px 0}#adm-signups .ux-history:empty{display:none}\n#adm-signups .ux-danger{border-top:1px solid var(--ux-border)}#adm-signups .ux-danger>summary{color:#8d3c39}\n#adm-signups .ux-empty{padding:18px;background:var(--ux-bg);border-radius:10px;text-align:center;color:var(--ux-sub)}\n#adm-signups #ops-todo{gap:7px}#adm-signups #ops-next .ops-card{border:1px solid var(--ux-border);border-radius:18px}\n#adm-signups #ops-todo .ux-queue{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}\n#adm-signups .ux-queue button{border:1px solid #b6c8e9;background:white;color:#214b8f;border-radius:8px;padding:6px 12px;min-height:44px;cursor:pointer}\n#ck .ck-r:focus-within{outline:2px solid #7cafff;outline-offset:2px}\n@media(max-width:650px){#adm-signups .ux-person{align-items:flex-start;flex-direction:column;gap:8px;padding:12px 12px 3px}#adm-signups .ux-manage{padding:0 12px 3px}#adm-signups .ux-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}#adm-signups .ux-fields{grid-template-columns:repeat(2,minmax(0,1fr))}#adm-signups .ux-pairs{padding:12px}#adm-signups .ux-pair{gap:5px}#adm-signups .ux-pair-names{flex-basis:100%}#adm-signups .ux-sectionhead small{flex-basis:100%}}\n@media(max-width:360px){#adm-signups .ux-fields{grid-template-columns:1fr}}";if(!document.getElementById(sheet.id))document.head.appendChild(sheet);})();
   /* admin-ux: presentation only; the Worker remains the source of truth. */
   var uxFilters = new Map();
-  /* Manual date-specific closure, not the ordinary preorder deadline. */
-  function drinkNeedsReview(r){
-    return !!(r && r.date && r.drink && !r.absence &&
-      Array.isArray(CLOSED[r.date]) && CLOSED[r.date].includes(r.drink));
+  /* Existing-order review is independent of the signup menu's CLOSED and capacity flags.
+     2027-01-03 only: milk products could not be supplied due to the holiday/expiry;
+     Dutch coffee orders received after the 12/31 13:00 KST allocation cutoff need review. */
+  function drinkReviewReason(r){
+    if(!r || !r.date || r.absence || +r.waitlisted===1) return '';
+    if(!r.drink) return +r.staff===1 ? '' : 'unselected';
+    if(r.date!=='2027-01-03') return '';
+    var id=String(r.drink), d=(ADMIN_DRINK_CATALOG||[]).find(function(x){return x.id===id;});
+    var name=[id,SG_DRINK[id],d&&d.ko,d&&d.ja].filter(Boolean).join(' ');
+    if(/milk|밀크티|우유|ミルク|牛乳/i.test(name)) return 'expiry';
+    if(id==='dutch'){
+      var t=Number(r.createdAt);
+      if(Number.isFinite(t)&&t>0&&t<1000000000000)t*=1000;
+      if(!Number.isFinite(t)||t<=0)t=Date.parse(r.createdAt);
+      if(Number.isFinite(t)&&t>Date.parse('2026-12-31T13:00:00+09:00'))return 'late';
+    }
+    return '';
   }
+  function drinkNeedsReview(r){return !!drinkReviewReason(r);}
   function drinkReviewLabel(r,lang){
-    var d=(ADMIN_DRINK_CATALOG||[]).find(function(x){return x.id===r.drink;});
-    return d&&d.preorder ? (lang==='ja'?'ドリンク変更が必要':'음료 변경 필요')
-      : (lang==='ja'?'完売ドリンク要確認':'품절 음료 확인 필요');
+    return drinkReviewReason(r)==='unselected' ? (lang==='ja'?'ドリンク未確定':'음료 미확정')
+      : (lang==='ja'?'ドリンク変更が必要':'음료 변경 필요');
   }
   function drinkReviewBadge(r,lang){
     var b=inboxEl('span','iro-drink-review','● '+drinkReviewLabel(r,lang));
     b.style.cssText='display:inline-flex;align-items:center;max-width:100%;width:max-content;white-space:normal;overflow-wrap:anywhere;background:#fff1d7;color:#854b00;border:1px solid #f0c47d;border-radius:7px;padding:3px 8px;font-size:12px;font-weight:750;line-height:1.35;margin:3px 0;';
-    b.title=lang==='ja'?'選択したドリンクはこの開催日に完売設定されています。スタッフが確認してください。':'이 날짜에 선택 음료가 품절 처리되어 운영진 확인이 필요합니다.';
+    b.title=lang==='ja'?'この注文についてスタッフの確認が必要です。':'이 기존 주문은 음료 확인 또는 변경이 필요합니다.';
     return b;
   }
   function uxDisclosure(title,cls){
@@ -1727,7 +1740,7 @@
       b.className = 'so-chip' + (on ? ' on' : '');
       var lim=(DRINK_CAPS[date]||{})[id];
       b.textContent = SG_DRINK[id] + (on ? ' 수동 품절' : '') + (lim?' · '+lim.n+'/'+lim.capacity+'잔'+(+lim.remaining<=0?' 자동 품절':''):'');
-      b.title='수동 품절은 기존 주문 변경 안내용입니다. 수량 자동 품절은 별도입니다.';
+      b.title='신규 음료 신청만 마감합니다. 기존 주문 변경 여부와 수량 자동 품절은 별도입니다.';
       b.addEventListener('click', function(){
         var cur = (CLOSED[date] || []).slice();
         var i = cur.indexOf(id);
